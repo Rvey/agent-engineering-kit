@@ -1,6 +1,6 @@
 # Repo structure & layering conventions
 
-The kit's examples come from a monorepo that pair a Next.js app with a FastAPI
+The kit's examples come from a monorepo that pairs a Next.js app with a FastAPI
 runtime and a shared contracts package. The **names** are specific; the
 **principles** transfer to any stack.
 
@@ -122,12 +122,15 @@ explain. Nothing is stated twice.
 ```
 agent-engineering-kit/
 ├── AGENTS.md                    # this repo's real instructions (no placeholders)
+├── REVIEW.md                    # what reviewers check in this repo
 ├── templates/
 │   ├── AGENTS.template.md       # the shape copied into other repositories
 │   ├── verify/                  # verify.sh starters: shell, node, python
 │   ├── hooks/pre-commit         # the fast-gate hook
 │   └── github/                  # PR template, policy + gates workflows, CODEOWNERS
 ├── .agents/skills/              # vendored skills, one directory per skill
+├── .claude/                     # Claude Code wiring: helper agents, boost-prompt pointer
+├── .cursor/rules/               # glob-scoped rule templates, copied with --with-cursor
 ├── scripts/                     # bootstrap, install, install-hooks, setup-check, lint, new-skill
 ├── tests/setup-smoke.sh         # end-to-end install/behaviour regression
 ├── docs/                        # playbooks, troubleshooting, shipping and rollback
@@ -138,3 +141,7 @@ Two rules keep this layout honest. Behaviour lives in `scripts/` and is proven
 by `tests/`; every instruction file points at those commands instead of
 describing them again. And `templates/` is the only place other-project
 content belongs — if a file is generic, it ships from there.
+
+The opt-in Claude Code Stop hook ships as `.agents/hooks/stop-gate.sh`,
+enabled by `.agents/install-hooks.sh . --claude-stop`; see
+[07-loop-enforcement.md](07-loop-enforcement.md).

@@ -14,14 +14,14 @@ directly when an installed skill is not available.
 |---|---|---|
 | `agents-md` | Setting up / refreshing a repo's `AGENTS.md`; template placeholders remain; onboarding a project | — |
 | `full-setup` | Completing kit adoption, CI, hooks, and review enforcement in a target repo | — |
-| `boost-prompt` | Request is vague / missing scope, deliverables, constraints, or success criteria | `CASES.md` (labelled execution-plan examples) |
-| `context-engineering` | Starting a session, switching tasks, or output quality drops; configuring rules/context | — |
+| `boost-prompt` | Starting any task (routes model, effort, helpers, sessions); a vague request also gets a brief first | `CASES.md` (labelled execution-plan examples) |
+| `context-engineering` | Configuring rules/context, agent ignores conventions or invents APIs, or work spanning several sessions | — |
 | `frontend-ui-engineering` | Building or modifying user-facing UI (design system, layout, a11y, anti-slop) | `references/accessibility-checklist.md` |
 | `documentation-and-adrs` | Recording architecture decisions, changing public APIs, shipping user-facing behavior | — |
 | `deslop` | Feature complete, pre-review: strip AI slop from the branch diff (behavior-neutral) | — |
 | `eslint-prettier-config` | Setting up or changing ESLint/Prettier (flat config, integration, scripts, hooks) | — |
 | `fastapi-python` | Writing or reviewing FastAPI + async Python API code | — |
-| `performance-optimization` | Any performance work, any layer — measure → identify → fix → verify → guard | `references/performance-checklist.md` |
+| `performance-optimization` | Any performance work, any layer — measure → identify → fix → verify → guard | `references/optimization-patterns.md`, `references/performance-checklist.md` |
 | `python-performance-optimization` | Profiling and optimizing Python hot paths | `references/details.md`, `references/advanced-patterns.md` |
 | `react-next-performance` | React/Next client components, hooks, effects, stream UIs, canvas code | — |
 | `security-audit` | Security sign-off on changes touching input, auth, data, external services, or LLMs; vulnerability review, audit, or pen test (guidance mode by default; full six-phase audit on explicit request) | `FULL-AUDIT.md`, phase docs + domain companions at skill root; `validate-*.cjs` (Node) |
@@ -37,16 +37,16 @@ Full attribution and licenses: [`../../CREDITS.md`](../../CREDITS.md).
 | `agents-md` | Authored in-house | Generator workflow: brief or repo evidence → project-specific AGENTS.md, with anti-template verification gates |
 | `full-setup` | Authored in-house | Complete adoption workflow with local and remote readiness checks |
 | `boost-prompt` | github/awesome-copilot (MIT) | Native question tool + chat output instead of Joyride/VSCode; repo grounding + brief template; execution plan (model tier, effort, single vs multi-agent) adapted from HeyCubit/effortless (MIT) |
-| `context-engineering` | addyosmani/agent-skills (MIT) | Vendored; `../../references/` links rewritten to local `references/` where needed |
-| `frontend-ui-engineering` | addyosmani/agent-skills (MIT) | Vendored with `references/accessibility-checklist.md` |
-| `documentation-and-adrs` | addyosmani/agent-skills (MIT) | Vendored |
-| `deslop` | openclaw/agent-skills (MIT) | Internal review-gate and linter references generalized |
-| `test-audit` | openclaw/agent-skills (MIT) + obra/superpowers `test-driven-development` (MIT) | Rewritten: no-test-by-default decision, fail-first writing, size limits; pruning moved to `AUDIT.md` |
-| `eslint-prettier-config` | patricio0312rev/skills (MIT) | Vendored |
-| `fastapi-python` | Mindrally/skills (Apache-2.0) | Packaged as a skill with usage frontmatter |
-| `performance-optimization` | addyosmani/agent-skills (MIT) | Vendored with checklist |
-| `security-audit` | cloudflare/security-audit-skill (MIT) | Vendored whole skill dir (validators + tests); `SKILL.md` trimmed with full-audit setup moved to `FULL-AUDIT.md`, sign-off step added, `subagent_type` tags dropped; phase rules, schema, validators unchanged |
-| `python-performance-optimization` | wshobson/agents (MIT) | Vendored with references |
+| `context-engineering` | addyosmani/agent-skills (MIT) | Adapted; `../../references/` links rewritten to local `references/` where needed; trimmed/updated December 2026 to current docs |
+| `frontend-ui-engineering` | addyosmani/agent-skills (MIT) | Vendored with `references/accessibility-checklist.md`; trimmed/updated December 2026 to current docs |
+| `documentation-and-adrs` | addyosmani/agent-skills (MIT) | Adapted; trimmed/updated December 2026 to current docs |
+| `deslop` | openclaw/agent-skills (MIT) | Internal review-gate and linter references generalized; trimmed/updated December 2026 to current docs |
+| `test-audit` | openclaw/agent-skills (MIT) + obra/superpowers `test-driven-development` (MIT) | Rewritten: no-test-by-default decision, fail-first writing, size limits; pruning moved to `AUDIT.md`; trimmed/updated December 2026 to current docs |
+| `eslint-prettier-config` | patricio0312rev/skills (MIT) | Vendored; rewritten December 2026 for ESLint 10 flat config |
+| `fastapi-python` | Mindrally/skills (Apache-2.0) | `SKILL.md` rewritten against the official docs; trimmed/updated December 2026 to current docs |
+| `performance-optimization` | addyosmani/agent-skills (MIT) | Vendored with `references/optimization-patterns.md` and `references/performance-checklist.md`; trimmed/updated December 2026 to current docs |
+| `security-audit` | cloudflare/security-audit-skill (MIT) | Vendored whole skill dir (validators + tests); `SKILL.md` trimmed with full-audit setup moved to `FULL-AUDIT.md`, sign-off step added, `subagent_type` tags dropped; phase rules, schema, validators unchanged; trimmed/updated December 2026 to current docs; three upstream agent attack classes added to `AI-AND-LLM.md` |
+| `python-performance-optimization` | wshobson/agents (MIT) | `SKILL.md` rewritten, references kept and corrected; trimmed/updated December 2026 to current docs |
 | `react-next-performance` | Authored in-house | Written from production incidents |
 | `bruh` | Authored in-house | Rules grounded in ADHD, cognitive-load, and learning research; evidence in `references/research.md` |
 

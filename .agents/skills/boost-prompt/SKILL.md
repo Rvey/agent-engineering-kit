@@ -5,30 +5,19 @@ description: "Routes every task to a model, effort, helper agents and sessions, 
 
 # Boost Prompt — Route Every Task, Brief the Vague Ones
 
-Two modes:
-
-- **Route** — every task, before the first tool call: one line naming the
-  model, effort, helpers and sessions. Clear requests stop here and run once
-  the user agrees.
-- **Brief** — vague tasks only: questions, a written brief, then the same
-  execution plan. DO NOT WRITE ANY CODE during refinement.
-
 ## When to use
 
-- **Route:** the start of any task that edits files or runs more than one
-  command. The routing line in `AGENTS.md` points here.
-- **Brief:** scope, deliverables, constraints, repo area, or success
-  criteria are vague, ambiguous, or missing; the request could span several
-  areas; or it is a one-liner ("fix auth", "make it faster") with no
-  acceptance criteria.
+- **Route:** any task that edits files or runs more than one command.
+- **Brief:** scope, deliverables, constraints or the done-check are missing,
+  or the request is a one-liner ("fix auth", "make it faster").
 
 ## When NOT to use
 
 - A pure question or a one-line answer: no route line needed.
-- Brief mode when the request already names scope, deliverables and
-  verification: route it and proceed.
 - Emergency hotfix where the user says "skip questions, just do it": skip
   the brief, still show the route line and wait for a yes.
+- A helper, or a session started from an approved handoff: it is already
+  routed, so it starts work.
 
 ## Route mode
 
@@ -45,29 +34,26 @@ later follows [Confirm before running](#confirm-before-running) step 5.
 
 ## Brief workflow
 
-1. **Detect ambiguity, stop before coding.** Do not edit, scaffold, or run
-   repo-wide exploration loops yet. One cheap grounding pass only (`read` /
-   `glob` / `grep` the likely owner area), or one scout helper, to ask
-   informed questions.
-2. **Ground in repo.** Identify the probable owner boundary and constraints:
-   the rules that already govern that area (registries, shared contracts,
-   layer boundaries) and the existing verification gates. Never assume —
-   verify files and imports exist.
-3. **Ask specific questions via the native question tool.** Cover only what is
-   missing, max 4 per round:
-   - scope + objectives (what is in / out);
-   - deliverables + success criteria (observable behavior);
-   - technical constraints (repo area, API contracts, UX surface, perf/security);
-   - verification (which gate proves done — the repo's lint, typecheck, and
-     test commands — or the manual steps).
-4. **Organize into a brief.** Keep it short, ordered, no implementation detail.
-5. **Size the execution plan** from the agreed scope, using the rules in
+1. **Ground in the repo first.** Read the likely owner area (or send
+   one scout) for the rules that govern it (registries, shared contracts,
+   layer boundaries) and its verification gates. Never ask what the code can
+   answer.
+2. **Interview with the native question tool, one question at a time.** Start
+   with the question whose answer would change the design most, and put your
+   best guess first as the recommended option. Cover only what is missing:
+   outcome, what is out of scope, what must not change, and the check that
+   proves it done. You may offer a one-level-larger version of the task as an
+   option ("fix this test" -> "fix all flaky tests"); never do it unasked.
+   Stop when the remaining answers would not change the work.
+3. **Write the brief: outcome, constraints, done-check.** Keep it short and
+   leave the route open, because prescribed steps block better approaches.
+   Spell out steps only where order matters (a release, a migration).
+4. **Size the execution plan** from the agreed scope, using the rules in
    [Execution plan](#execution-plan). Never ask the user for it; recommend.
-6. **Emit the brief as markdown in chat, then ask for changes.** Repeat
-   emit + ask after every revision. Chat output is the delivery channel.
-7. **Confirm the setup before anything runs.** See
-   [Confirm before running](#confirm-before-running). No code, no subagent,
-   no new session and no model or effort change until the user says run.
+5. **Emit the brief as markdown in chat and ask for the yes** as in
+   [Confirm before running](#confirm-before-running). Until then: no code, no
+   helper except the read-only scout from step 1, no new session, no model or
+   effort change.
 
 ## Brief template
 
@@ -84,10 +70,12 @@ later follows [Confirm before running](#confirm-before-running) step 5.
 - <observable behavior 2>
 
 ## Constraints
-- <repo area, API contract, UX, perf/security>
+- Must not change: <API contract, data, UX, files>
+- <perf/security limits>
 
-## Verification
-- <lint / typecheck / test:runtime / manual>
+## Done when
+- <one check that fails now and passes when done: a test, a number, a screenshot, a comparison with the previous version; once agreed, the agent never edits this check to get a pass>
+- Extra checking: <only for migrations, risky changes or hard-to-reproduce bugs; otherwise "none">
 
 ## Execution plan
 - Model: <haiku | sonnet | opus> — <reason, at most 8 words>
@@ -102,13 +90,12 @@ later follows [Confirm before running](#confirm-before-running) step 5.
 
 ## Execution plan
 
-A recommendation for the sessions and helpers that will do the work. Pick
-the cheapest model that still does the job well, and split the work
+Pick the cheapest model that still does the job well, and split the work
 wherever the task has pieces.
 
 ### House rules
 
-These override every table below and any model guide:
+These override every table and model guide:
 
 1. **Never Fable.** Do not use or recommend any Fable model, for a session
    or a helper. The top tier is Opus.
@@ -123,8 +110,9 @@ These override every table below and any model guide:
 
 - Size by amount of work and cost of a mistake, not message length or whether
   it is code. "Review the whole repo" is short and never low.
-- Low effort is only for work that needs no planning: a direct answer, or one
-  or two trivial tool calls (a lookup, a rename, a one-line fix).
+- Low effort is only for work that needs no planning: a direct answer, one or
+  two trivial tool calls (a lookup, a rename, a one-line fix), or quick
+  exchanges where the user reviews each result.
 - An answer to a question in the last reply ("B", "yes", "option 2") takes the
   effort of the work it starts, not of the word. "Yes" to one small action is
   low; approving a plan takes the plan's effort.
@@ -139,8 +127,8 @@ These override every table below and any model guide:
 | Model | Claude | Use for |
 |---|---|---|
 | haiku | Haiku 5.5 | Scout helpers: search files, read logs, summarize, classify. Lookups and renames. Work where a wrong answer is cheap to spot |
-| sonnet | Sonnet 5.5 | Well-scoped work against a clear spec: a bug fix, a flag, a feature iteration. Docs, release notes, repeated reviews. Half the Opus price |
-| opus | Opus 5.5 | Default when unsure. Unclear root cause, multi-PR features, architecture, large refactors and migrations, careful reviews, security or data paths, hard-to-revert work, computer use |
+| sonnet | Sonnet 5.6 | Well-scoped work against a clear spec: a bug fix, a flag, a feature iteration. Docs, release notes, repeated reviews. Half the Opus price |
+| opus | Opus 5.6 | Default when unsure. Unclear root cause, multi-PR features, architecture, large refactors and migrations, careful reviews, security or data paths, hard-to-revert work, computer use |
 
 A clear spec alone does not mean sonnet: migrations and performance work
 stay on opus. Other tools: map the three rows to their own small, default
@@ -159,24 +147,30 @@ the task.
 
 | Effort | Use for |
 |---|---|
-| low | Quick answer or a trivial edit, no planning |
+| low | Quick answer, a trivial edit, or fast back-and-forth where the user checks each result |
 | medium | Normal work, and every Opus session or helper by default |
 | high | Haiku or Sonnet on a large multi-step job or a costly mistake. On Opus only after the user's yes |
+
+Effort levels are calibrated per model and do not carry over. When a model
+row changes, rerun a few real past tasks at each level the house rules allow,
+more than once, comparing quality, cost, time and your fixes. Propose a change
+to this table only if a different level passes every time.
 
 ### When the result is not good enough
 
 Escalate in this order, one step at a time:
 
-1. Make the agent check its own work: run the test, the build, or the gate.
-2. Raise Haiku or Sonnet one effort step, or move up to Opus at medium.
+1. Ask the agent what it would have needed to see to get this right first
+   time, then supply it: a log, a doc, access, or a check it can run itself.
+2. Raise Haiku or Sonnet one effort step in the same session, or move up to
+   Opus at medium in a new one.
 3. At Opus medium, stop and ask the user before Opus at high. There is no
    step past Opus.
 
 ### Agents and sessions
 
-Look at the shape of the task and recommend a split for every piece that
-fits a row. Helpers come back into this chat; a session has its own context
-and its own outcome (a branch, a PR).
+Recommend a split for every piece that fits a row. Helpers come back into this
+chat; a session has its own context and its own outcome (a branch, a PR).
 
 | When the task has… | Recommend |
 |---|---|
@@ -197,57 +191,54 @@ Rules for every split:
 - Code edits and judgment calls stay with the main session or a worker; a
   scout's answer comes back unchecked, so it never decides.
 - Each session gets a self-contained handoff, since it does not see this
-  chat: objective, files in scope, constraints, verification, and what done
-  looks like. Copy them from the brief; do not write "see above".
-- Writers that touch the same files never run at the same time.
+  chat: objective, files in scope, constraints and the Done-when check.
+  Copy them from the brief; do not write "see above".
+- A reviewer is the exception: give it the requirement and the diff, never the
+  author's reasons why the code works. On sensitive paths, name a second fresh
+  reviewer in the plan to disprove each finding by running code, and act only
+  on the ones that survive.
+- Writers that touch the same files never run at the same time. In Claude
+  Code, start each parallel worker with `isolation: "worktree"`. It branches
+  from the remote default branch, not this chat's HEAD, unless
+  `worktree.baseRef` is `"head"`: set that when the pieces build on unmerged
+  commits, and commit those first.
 - Name where the pieces meet: which session merges or checks the combined
   result, and in what order.
 
-Tool names: Claude Code — a new session (worktree for writers) or `/clear`
-with a handoff note; other tools — a new chat or agent run started from the
-handoff.
+In Claude Code, `/clear` with a handoff note also counts as a new session.
 
 ### When unsure
 
 Pick opus at medium, keep the split the task shape suggests, and list the
-field under Unsure. Never inflate effort "to be safe". Worked examples:
-[CASES.md](CASES.md).
+field under Unsure. Never inflate effort "to be safe". Examples: [CASES.md](CASES.md).
 
 ## Confirm before running
 
-The user approves the setup, not just the brief. After the route line or
-the brief is agreed:
+One yes covers the whole setup. Ask it together with the route line or the
+brief, not again afterwards:
 
-1. Show the execution plan as a short table: model, effort, each helper,
-   and each session with its job and files. Mark the Unsure fields.
-2. Ask with the native question tool, one question, three options:
-   **Run as planned**, **Change the setup**, **Change the brief** (for a
-   route line: **Run as planned**, **Change the setup**).
-3. On a change, revise, show the plan again, and ask again. Never run on a
-   partial answer, silence, or an approval given for an earlier version.
-4. Splits need their own yes: list every helper and session in the
-   question, and start only the ones the user approved. Each handoff is
-   shown before its session starts.
-5. Mid-run, ask again before anything the approved plan did not name: an
-   extra session or helper, a bigger model, Opus above medium, or files
-   outside Scope.
+1. Show the setup: the route line, or the brief's Execution plan. Name every
+   helper and session with its job and files, and mark the Unsure fields.
+2. Ask one question with the native question tool: **Run as planned**,
+   **Change the setup** or, for a brief, **Change the brief**.
+3. On a change, revise, show it and ask again. Never run on a partial answer,
+   silence, or an approval given for an earlier version.
+4. Start only the helpers and sessions the user approved. Show each session's
+   handoff before that session starts.
+5. Mid-run, ask again only for what the approved plan did not name: an extra
+   session or helper, a bigger model, Opus above medium, or files outside
+   Scope. For any other choice inside the plan, take the safer option, note
+   what and why, keep going, and report it at the end.
 
-For a "just do it" hotfix, show the route line and wait for a yes.
+On a long run, post a short progress update when a major part starts or the
+plan changes.
 
 ## Rules
 
-- Never write code, edit files, or run mutating commands during refinement.
 - Prefer extending existing owner-boundary coverage over new scaffolding;
   say so in Constraints when relevant.
 - If the user answers "use your judgment", fill the gap explicitly in the
-  brief and move on — don't re-ask that question. The run still waits for
-  the confirmation step.
-- Never inflate the plan "to be safe": bigger models and higher effort cost
-  more on every request. Splits are recommended for the task's shape, not
-  for safety.
-- Upstream source: `github/awesome-copilot` `skills/boost-prompt/SKILL.md`
-  (Joyride `joyride_request_human_input` + VSCode clipboard replaced with
-  native question tool + chat output; repo grounding + verification added).
-  Execution-plan rules adapted from `HeyCubit/effortless` (MIT) judge prompts
-  and benchmarks, and from Anthropic's "Which Claude model should you build
-  with?" (November 2026), with the house rules above.
+  brief and move on — don't re-ask that question.
+- Upstream: `github/awesome-copilot` `skills/boost-prompt`. Execution-plan
+  rules adapted from `HeyCubit/effortless` (MIT) and Anthropic's "Which Claude
+  model should you build with?" (November 2026), with the house rules above.

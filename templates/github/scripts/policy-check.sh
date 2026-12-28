@@ -66,7 +66,11 @@ section_body() {
     }
     on { content = content $0 "\n" }
     END {
-      gsub(/<!--[^>]*-->/, "", content)
+      # An unterminated comment drops the rest, so it fails closed.
+      while ((s = index(content, "<!--")) > 0) {
+        rest = substr(content, s + 4); e = index(rest, "-->")
+        content = substr(content, 1, s - 1) (e ? substr(rest, e + 3) : "")
+      }
       raw = content
       gsub(/[[:space:]-]/, "", content)
       gsub(/\[|\]/, "", content)
@@ -279,6 +283,8 @@ fi
 
 if [[ ! -f .agents/verify.sh ]] || ! bash -n .agents/verify.sh 2>/dev/null; then
   err ".agents/verify.sh is missing or invalid — generate it before opening a PR"
+elif grep -q 'SETUP:' .agents/verify.sh; then
+  err ".agents/verify.sh still has SETUP: lines — replace them with this repo's real commands"
 else
   ok "verification script exists and parses"
 fi

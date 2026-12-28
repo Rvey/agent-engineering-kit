@@ -22,7 +22,7 @@ Write like a senior colleague explaining something at your desk. Be direct and c
 2. **The mental model.** Explain how it works in 2–5 short lines, or with one small diagram. This is the learning part, so don't skip it. A fix with no model teaches nothing. `[IOED]`
 3. **What to do**, if anything: the concrete command, file, or setting, written as a sentence. Use a numbered list only for 3 or more real steps.
 
-Usually 4–10 lines. If the input was already clear, say "That's right. It just means X" and stop.
+Usually 4–10 lines. If the input was already clear, say "That's right: it means X" and stop.
 
 ## Rules
 
@@ -91,14 +91,14 @@ Input: *"The SIP INVITE transaction traverses the B2BUA, which performs SDP rene
 
 Output:
 
-It's NAT. The SDP is advertising a private IP, so the far side sends audio to a 192.168 address it can't reach.
+It's NAT. The SDP is advertising a private IP, so the far side sends audio to 10.0.0.5, an address it can't reach.
 
 SIP only does call setup, like an HTTP handshake. The actual audio is a separate RTP stream, more like a WebSocket after the upgrade. The SDP is the payload inside the setup messages that says "send my RTP to this IP:port". The B2BUA (a proxy that terminates and re-originates both legs, like a reverse proxy that rewrites bodies) re-sends that SDP when it gets a `183` (early "ringing, here's media").
 
 ```
 Phone A ──INVITE + SDP(10.0.0.5:4000)──▶ B2BUA ──▶ Phone B
-Phone A ◀════════ RTP ════════ Phone B    ✅
-Phone A ═════════ RTP ════════▶ 10.0.0.5  ❌ unreachable from B's network
+Phone A ═════════ RTP ════════▶ Phone B   ✅
+10.0.0.5 ◀═══════ RTP ════════ Phone B    ❌ A's private IP, unreachable from B's network
 ```
 
 Fix: have the B2BUA rewrite the SDP `c=` line to its public IP (or anchor media through it).

@@ -1,6 +1,6 @@
 # Accessibility Checklist
 
-Quick reference for WCAG 2.1 AA compliance. Use alongside the `frontend-ui-engineering` skill.
+Quick reference for WCAG 2.2 AA conformance. Use alongside the `frontend-ui-engineering` skill.
 
 ## Table of Contents
 
@@ -20,6 +20,8 @@ Quick reference for WCAG 2.1 AA compliance. Use alongside the `frontend-ui-engin
 - [ ] No keyboard traps (user can always Tab away from a component)
 - [ ] Skip-to-content link at top of page - visible (at least) on keyboard focus
 - [ ] Modals trap focus while open, return focus on close
+- [ ] Focused element is not fully hidden by sticky headers or banners (2.4.11)
+- [ ] Every drag action has a single-pointer alternative (2.5.7)
 
 ### Screen Readers
 - [ ] All images have `alt` text (or `alt=""` for decorative images)
@@ -31,7 +33,7 @@ Quick reference for WCAG 2.1 AA compliance. Use alongside the `frontend-ui-engin
 - [ ] Tables have `<th>` headers with scope
 
 ### Visual
-- [ ] Text contrast ≥ 4.5:1 (normal text) or ≥ 3:1 (large text, 18px+)
+- [ ] Text contrast ≥ 4.5:1, or ≥ 3:1 for large text (24px+, or about 18.7px+ bold)
 - [ ] UI components contrast ≥ 3:1 against background
 - [ ] Color is not the only way to convey information
 - [ ] Text resizable to 200% without breaking layout
@@ -44,12 +46,14 @@ Quick reference for WCAG 2.1 AA compliance. Use alongside the `frontend-ui-engin
 - [ ] Error state visible by more than color (icon, text, border)
 - [ ] Form submission errors summarized and focusable
 - [ ] Known fields use autocomplete (for example `type="email" autocomplete="email"`)
+- [ ] Login allows paste and password managers; no puzzle or memory test without an alternative (3.3.8)
+- [ ] Data already entered in the same flow is prefilled or selectable (3.3.7)
 
 ### Content
 - [ ] Language declared (`<html lang="en">`)
 - [ ] Page has a descriptive `<title>`
 - [ ] Links distinguish from surrounding text (not by color alone)
-- [ ] Touch targets ≥ 44x44px on mobile
+- [ ] Pointer targets ≥ 24x24 CSS px, or spaced to compensate (2.5.8 AA); aim for 44x44 on touch (2.5.5 AAA)
 - [ ] Meaningful empty states (not blank screens)
 
 ## Common HTML Patterns
@@ -71,7 +75,7 @@ Quick reference for WCAG 2.1 AA compliance. Use alongside the `frontend-ui-engin
 
 ```html
 <!-- Explicit label association -->
-<label htmlFor="email">Email address</label>
+<label for="email">Email address</label>
 <input id="email" type="email" required />
 
 <!-- Implicit wrapping -->
@@ -97,8 +101,8 @@ Quick reference for WCAG 2.1 AA compliance. Use alongside the `frontend-ui-engin
 <!-- Alert messages -->
 <div role="alert">Error: Title is required</div>
 
-<!-- Modal dialogs -->
-<dialog aria-modal="true" aria-labelledby="dialog-title">
+<!-- Modal dialogs: open with dialog.showModal(), not the open attribute -->
+<dialog aria-labelledby="dialog-title">
   <h2 id="dialog-title">Confirm Delete</h2>
   ...
 </dialog>
@@ -115,7 +119,7 @@ Quick reference for WCAG 2.1 AA compliance. Use alongside the `frontend-ui-engin
 <ul role="list" aria-label="Tasks">
   <li>
     <input type="checkbox" id="task-1" aria-label="Complete: Buy groceries" />
-    <label htmlFor="task-1">Buy groceries</label>
+    <label for="task-1">Buy groceries</label>
   </li>
 </ul>
 ```
@@ -123,9 +127,9 @@ Quick reference for WCAG 2.1 AA compliance. Use alongside the `frontend-ui-engin
 ## Testing Tools
 
 ```bash
-# Automated audit
-npx axe-core          # Programmatic accessibility testing
-npx pa11y             # CLI accessibility checker
+# Automated audit against the running app. Prefer the project's own axe integration.
+# Pin the version; the CLI bundles a chromedriver that must match the installed Chrome.
+npx --yes @axe-core/cli@4.14.1 http://localhost:3000 --exit
 
 # In browser
 # Chrome DevTools → Lighthouse → Accessibility

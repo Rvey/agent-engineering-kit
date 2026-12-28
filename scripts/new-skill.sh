@@ -40,7 +40,7 @@ description: "One or two sentences on what this does. Use when <trigger 1>, <tri
 
 # $TITLE
 
-One paragraph on the philosophy: why this workflow exists and what it prevents.
+<The outcome this skill must produce, and what must not change.>
 
 ## When to use
 
@@ -53,14 +53,14 @@ One paragraph on the philosophy: why this workflow exists and what it prevents.
 
 ## Workflow
 
-1. **<Step name>.** <What to do, with a deliverable.>
-2. **<Step name>.** <What to do, with a deliverable.>
-3. **<Step name>.** <What to do, with a deliverable.>
+1. <Step with a deliverable. Number steps only where the order matters.>
+2. <Step with a deliverable.>
 
 ## Verification
 
-- <command that proves the work is done>
-- <what to report in the handoff>
+- <command that proves the work is done, and the result it must show>
+- <one case that must fail or be rejected>
+- <what to report in the handoff, including what was not checked>
 EOF
 
 echo "Created $DEST/SKILL.md"
@@ -69,4 +69,4 @@ echo "Next steps:"
 echo "  1. Fill in the workflow and verification gates."
 echo "  2. Add a row to the task → skill routing table in AGENTS.md:"
 echo "       | <task description> | .agents/skills/$NAME/SKILL.md |"
-echo "  3. Smoke-test it with a real task that should trigger the skill."
+echo "  3. Test it: one task that should trigger it, one that should not (docs/05-adding-a-skill.md)."

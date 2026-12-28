@@ -26,7 +26,7 @@ have the most context. That stays manageable when:
 
 | Practice | What it buys you | Where to start |
 |---|---|---|
-| Merge queue | Each PR is tested against the latest main before it lands, so two green PRs can't combine into a red main | Turn on the merge queue in branch protection and keep the `gates` check required |
+| Merge queue | Each PR is tested against the latest main before it lands, so two green PRs can't combine into a red main | Turn on the merge queue in branch protection and keep the `gates` check required; both workflows must run on `merge_group`, as the shipped ones do |
 | Feature flags | New behaviour ships dark and turns off without a deploy | Put any change that alters what users see behind a flag your team can flip |
 | Internal users first | Your own team hits the bug before customers do | Enable new flags for the team, then widen |
 | Staged rollout | A bad change reaches a few users, not all of them | Roll out by percentage or region; watch error rates at each step |
@@ -50,11 +50,20 @@ Your own incidents are the best test of any review process, human or AI.
 1. Log every revert and incident fix: the PR that caused it, the fix, and
    where the bug was.
 2. Have someone who knows that code confirm the bug was real and in that PR.
-3. Score the reviewer against the set: would it have flagged each bug? Do this
-   on a schedule, and every time you change its prompts, tools, model or
-   `REVIEW.md`. Keep a change only if the score goes up.
-4. Turn each confirmed bug class into a line in `REVIEW.md` under
-   "Recurring issues", and into a hard rule in `AGENTS.md` once it repeats.
+3. Score the reviewer against the set, on misses **and** false alarms, so
+   include clean PRs too. Repeat whenever you change its prompt, tools, model,
+   effort or `REVIEW.md`, and keep the change only if the result improves. In
+   Claude Code, `/eval-builder` can build this set from your repo's past bugs.
+4. Ask which check should have caught each bug, and add that check in the same
+   PR as the fix: a test, lint rule or CI step. Only what a machine can't check
+   becomes a line in `REVIEW.md` under "Recurring issues".
+
+## Recurring chores
+
+Asked for the same chore twice (flaky tests, stale docs, dead code)? Schedule
+it. Start with one small, easy-to-review chore in one repo, have it open a
+draft PR with evidence, and let it stop when there is nothing to do. When a PR
+is not worth merging, fix the chore's instructions, not just the PR.
 
 ## Measuring it
 

@@ -1,100 +1,38 @@
 ---
 name: python-performance-optimization
-description: Profile and optimize Python code using cProfile, memory profilers, and performance best practices. Use when debugging slow Python code, optimizing bottlenecks, or improving application performance.
+description: "Profile and optimize Python code: pick the right profiler, fix the biggest cause, prove the gain. Use when Python code is slow, uses too much CPU or memory, or leaks."
 ---
 
 # Python Performance Optimization
 
-Comprehensive guide to profiling, analyzing, and optimizing Python code for better performance, including CPU profiling, memory optimization, and implementation best practices.
+Adapted from wshobson/agents (MIT). The general loop, including noise, keep or revert, and guards, is in `performance-optimization`; this skill covers the Python-specific part.
 
-## When to Use This Skill
+## Workflow
 
-- Identifying performance bottlenecks in Python applications
-- Reducing application latency and response times
-- Optimizing CPU-intensive operations
-- Reducing memory consumption and memory leaks
-- Improving database query performance
-- Optimizing I/O operations
-- Speeding up data processing pipelines
-- Implementing high-performance algorithms
-- Profiling production applications
+1. **Baseline.** Write one command that reproduces the slow case with realistic data. Record several runs. Use `time.perf_counter()` or `python -m timeit`, never `time.time()`.
+2. **Profile that command** with the tool that fits the symptom (table below). Name the biggest cause with its share of time or memory.
+3. **Fix that one cause.** Check in this order: do less work (algorithm, N+1 queries, repeated I/O), then a better data structure, then batching or caching, then vectorized or native code, then parallelism.
+4. **Re-measure with the same command.** Keep the change only if it is clearly faster than the run-to-run spread and the tests pass; otherwise revert it.
 
-## Core Concepts
+| Symptom | Tool |
+|---|---|
+| Slow script or test | Python 3.15+: `python -m profiling.sampling run --flamegraph script.py`. Older: `py-spy record -o profile.svg -- python script.py` |
+| Slow live process | 3.15+: `python -m profiling.sampling attach <pid>`, run with the same Python minor version as the target. Older: `py-spy dump --pid <pid>` or `py-spy top --pid <pid>`. Both usually need elevated permissions; ask before using them on a production host |
+| Need exact call counts | `python -m cProfile -o out.prof script.py` (in 3.15+ an alias of `profiling.tracing`) |
+| One hot function, unclear line | `line_profiler` |
+| Memory growth or leak | `tracemalloc` snapshots compared before and after; `memray` when native allocations matter |
 
-### 1. Profiling Types
+## Python-specific traps
 
-- **CPU Profiling**: Identify time-consuming functions
-- **Memory Profiling**: Track memory allocation and leaks
-- **Line Profiling**: Profile at line-by-line granularity
-- **Call Graph**: Visualize function call relationships
+- Threads speed up I/O waits, not pure-Python CPU work on a standard GIL build. Use processes for that.
+- `sys.getsizeof` is shallow: it leaves out an instance's `__dict__` and referenced objects.
+- `lru_cache(maxsize=None)` never evicts, and caching a method keeps its instances alive.
+- Tracing profilers inflate small, frequently called functions. Confirm a win with a plain timing run.
 
-### 2. Performance Metrics
+Worked examples: `references/details.md` (profilers, common patterns) and `references/advanced-patterns.md` (NumPy, multiprocessing, async, tracemalloc). Open only the section you need.
 
-- **Execution Time**: How long operations take
-- **Memory Usage**: Peak and average memory consumption
-- **CPU Utilization**: Processor usage patterns
-- **I/O Wait**: Time spent on I/O operations
+## Verification
 
-### 3. Optimization Strategies
-
-- **Algorithmic**: Better algorithms and data structures
-- **Implementation**: More efficient code patterns
-- **Parallelization**: Multi-threading/processing
-- **Caching**: Avoid redundant computation
-- **Native Extensions**: C/Rust for critical paths
-
-## Quick Start
-
-### Basic Timing
-
-```python
-import time
-
-def measure_time():
-    """Simple timing measurement."""
-    start = time.time()
-
-    # Your code here
-    result = sum(range(1000000))
-
-    elapsed = time.time() - start
-    print(f"Execution time: {elapsed:.4f} seconds")
-    return result
-
-# Better: use timeit for accurate measurements
-import timeit
-
-execution_time = timeit.timeit(
-    "sum(range(1000000))",
-    number=100
-)
-print(f"Average time: {execution_time/100:.6f} seconds")
-```
-
-## Detailed patterns and worked examples
-
-Detailed pattern documentation lives in `references/details.md`. Read that file when the navigation tier above is insufficient.
-
-## Best Practices
-
-1. **Profile before optimizing** - Measure to find real bottlenecks
-2. **Focus on hot paths** - Optimize code that runs most frequently
-3. **Use appropriate data structures** - Dict for lookups, set for membership
-4. **Avoid premature optimization** - Clarity first, then optimize
-5. **Use built-in functions** - They're implemented in C
-6. **Cache expensive computations** - Use lru_cache
-7. **Batch I/O operations** - Reduce system calls
-8. **Use generators** for large datasets
-9. **Consider NumPy** for numerical operations
-10. **Profile production code** - Use py-spy for live systems
-
-## Common Pitfalls
-
-- Optimizing without profiling
-- Using global variables unnecessarily
-- Not using appropriate data structures
-- Creating unnecessary copies of data
-- Not using connection pooling for databases
-- Ignoring algorithmic complexity
-- Over-optimizing rare code paths
-- Not considering memory usage
+- Before and after numbers from the same command, with the spread.
+- The profile that named the cause.
+- Tests for the changed code pass.

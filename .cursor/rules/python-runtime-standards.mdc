@@ -23,12 +23,12 @@ one config module.
 
 ## Conventions
 
-- `async def` for all I/O; Pydantic v2 models over raw dicts
+- `async def` only when the I/O is awaited; plain `def` for sync libraries.
+  Pydantic v2 models over raw dicts
 - Guard-clause error handling: handle edge cases at entry, happy path last
-- Dependency injection for shared resources; lifespan managers for
-  startup/shutdown
-- Use the repo's package manager and lockfile (`uv sync --extra dev`,
-  `uv run …`); never mixed installers
+- Dependency injection for shared resources, created once per process
+- Use the repo's package manager and lockfile (uv: `uv sync` installs
+  the `dev` group by default, `uv run --locked …` in CI); never mixed installers
 - Caching via a shared store where more than one process serves traffic
 
 ## Structure hygiene

@@ -6,7 +6,7 @@ Shell + docs repo. No runtime, no build, no package manager. Gates below mirror 
 
 ## Skills
 
-Skill lookup: the vendored copy at .agents/skills/<name>/SKILL.md is authoritative. Install the shared catalog once per machine only when a task needs a non-vendored skill (npx --yes skills@0.4.1 add addyosmani/agent-skills --list). When a task needs a skill neither installed nor vendored, ask the user whether to install or vendor it, then wait. Never start skill-governed work with no skill loaded.
+Skill lookup: the vendored copy at .agents/skills/<name>/SKILL.md is authoritative. When a task needs a skill that is neither installed nor vendored, browse the catalog (npx --yes skills@1.12.2 add addyosmani/agent-skills --list; needs Node 22.20+), ask the user whether to install or vendor it, then wait. Never start skill-governed work with no skill loaded.
 
 ### Task -> skill routing
 
@@ -20,7 +20,7 @@ Skill lookup: the vendored copy at .agents/skills/<name>/SKILL.md is authoritati
 | Add/change tests | .agents/skills/test-audit/SKILL.md |
 | Feature done, before review | .agents/skills/deslop/SKILL.md |
 
-Routing: before the first tool call of a task that edits files or runs more than one command, state the route line (model · effort · helpers · sessions) from boost-prompt's Route mode. House rules: never Fable; Opus at medium, ask before high; use the pinned helpers in .claude/agents/ (scout, worker, reviewer) when the task has pieces.
+Routing: before the first edit of a task that edits files or runs more than one command, state the route line (model · effort · helpers · sessions) from boost-prompt's Route mode and wait for the user's yes. House rules: never Fable; Opus at medium, ask before high; use the pinned helpers in .claude/agents/ (scout, worker, reviewer) when the task has pieces. A helper, or a session started from an approved handoff, is already routed: it skips the route line and starts work.
 
 React/FastAPI/perf skills are vendored examples for target repos, not for changes in this kit repo. Do not apply their stack rules here.
 
@@ -38,10 +38,11 @@ Run from repo root. All must pass:
 
 - bash tests/setup-smoke.sh -- disposable-repo install, rerun, hooks, readiness, and policy regression (slow, authoritative).
 - bash scripts/lint.sh -- syntax (bash -n), shellcheck, skill frontmatter + references check, markdown link check.
+- bash scripts/setup-check.sh --kit -- template marker kept, root AGENTS.md has no placeholders. Without --kit it runs the adopter checks and always fails here.
 - actionlint .github/workflows/kit.yml -- workflow syntax when actionlint is installed.
 - git diff --check -- no whitespace errors.
 
-scripts/setup-check.sh . reports local readiness of THIS checkout; it is not a substitute for the smoke test.
+While editing, run only lint.sh. Run the full list once at the end.
 
 Suppression rule: every shellcheck disable= must carry an explaining comment. Unexplained suppressions fail review.
 
@@ -60,8 +61,8 @@ Suppression rule: every shellcheck disable= must carry an explaining comment. Un
 1. Owning skill workflow followed, if skill-governed.
 2. Gates above pass -- paste actual command output in handoff.
 3. Deslop pass over branch diff (behavior-neutral edits only).
-4. Fresh-context review against REVIEW.md: /code-review (and /security-review for sensitive paths) or a fresh subagent. Max three rounds, then new diff only.
+4. Fresh-context review against REVIEW.md: /code-review (and /security-review for sensitive paths) or a fresh subagent. After three rounds with findings still coming, step back and reconsider the approach; from then on review only the new diff (see REVIEW.md).
 5. Security sign-off if sensitive paths changed.
 6. Test audit if tests changed.
 7. Handoff: what changed, gates with results, risk (low/medium/high), how to revert, follow-ups.
-8. PR body carries Gates + Deslop (+ Security when relevant) or policy blocks merge.
+8. PR body carries Risk, How to revert, Gates, Deslop (+ Security, Tests when those paths change). No policy job runs in this repo, so the reviewer checks it.

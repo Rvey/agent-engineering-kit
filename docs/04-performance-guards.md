@@ -6,8 +6,9 @@ bug classes by default unless the rule is in front of them. The examples are
 React/TypeScript, but the classes generalize to any UI framework with
 reactive effects, streaming data, or canvas rendering.
 
-Keep your own version of this list in `AGENTS.md` and add to it every time an
-incident gets through.
+Agents get these through the `react-next-performance` skill. Put incidents of
+your own in the skill or app that owns the stack; `AGENTS.md` keeps only rules
+that apply to the whole repo.
 
 ---
 
@@ -19,11 +20,14 @@ incident gets through.
 **The incident:** A mirror effect without a dep array fired on every frame of
 a canvas drag, re-syncing state ~60×/second and stuttering the whole editor.
 
-**How to spot it:** A bare `useEffect(` immediately followed by a body and no
-second argument. Reviewers grep for `useEffect(() =>` and check each one.
+**How to spot it:** By default `react-hooks/exhaustive-deps` does not require
+a dependency array on effects, so a clean lint run proves nothing here. Turn
+the check on: `['error', { requireExplicitEffectDeps: true }]`
+(eslint-plugin-react-hooks 7). Until it is on, reviewers look for effects with
+no second argument.
 
-**Fix:** Add the complete dep array. If the effect genuinely runs once, say so
-with `[]` and a comment naming why.
+**Fix:** Add the complete dep array. Use `[]` only when the effect reads no
+reactive value.
 
 ## 2. No fresh-identity arrays/objects in dependency arrays
 
@@ -40,9 +44,12 @@ constantly and the UI flickered.
 // bad: new array identity every render
 useEffect(() => { ... }, [runs.filter(r => r.active)]);
 
-// good: scalar key, stable
+// good: scalar key, and the effect reads only the key
 const activeRunKey = runs.filter(r => r.active).map(r => r.id).join("|");
-useEffect(() => { ... }, [activeRunKey]);
+useEffect(() => {
+  if (!activeRunKey) return;
+  return startPolling(activeRunKey.split("|"));
+}, [activeRunKey]); // reading `runs` here would be a missing dependency
 ```
 
 For objects, keep the serialization in a named const with a comment — never
@@ -91,7 +98,8 @@ caller needs the data too, return it and let the caller set it once.
 ## 6. Hot-path callbacks must have stable identity
 
 **Rule:** Handlers passed to canvas libraries, pollers, or memoized children
-must not close over large arrays/objects. Read latest state through refs.
+must not close over large arrays/objects. Read latest state through refs
+updated in an effect.
 
 **The incident:** `onConnect`/`onNodesChange` closed over the `nodes` array,
 so the callbacks changed identity on every node change; the canvas
@@ -101,23 +109,24 @@ re-subscribed its handlers each time and mid-interaction updates were dropped.
 
 ```ts
 const nodesRef = useRef(nodes);
-nodesRef.current = nodes;                     // keep fresh
+useLayoutEffect(() => { nodesRef.current = nodes; }, [nodes]); // never write refs during render
 const onConnect = useCallback((c) => {
-  // read nodesRef.current, not nodes
+  // read nodesRef.current here (event time), not nodes
 }, []);                                       // stable identity
 ```
 
-## 7. Polling timers depend on `[id, booleanFlag, stableCallbacks]`
+## 7. Polling timers depend on `[id, booleanFlag]`
 
-**Rule:** Selecting an item must not reset its polling interval. Read the
-selection via a ref inside the tick.
+**Rule:** Selecting an item must not reset its polling interval. The tick
+reads the latest selection without depending on it.
 
 **The incident:** The poll effect depended on `selectedRunId`, so clicking
 between runs tore down and re-created the interval every time — up to a full
 poll delay of dead time per click, and a request storm when clicking quickly.
 
-**Fix:** Deps: the resource id, a boolean "active" flag, and stable callbacks.
-Read mutable selection state from a ref inside the tick.
+**Fix:** Deps: the resource id and a boolean "active" flag. Put the tick in
+`useEffectEvent` (React 19.2+) so it reads the latest selection without
+restarting the timer. On older React, read a ref that an effect updates.
 
 ## 8. Projections return input identity when there is no work
 
@@ -135,25 +144,5 @@ if (issues.length === 0 && overlay === null) return nodes; // identity
 return nodes.map(n => (changed.has(n.id) ? { ...n, data: ... } : n));
 ```
 
----
-
-## Canvas / heavy-UI specifics
-
-- Keep `nodeTypes`/`edgeTypes` module-level (never recreated in render).
-- `React.memo` custom nodes; split selection state from graph state so
-  selecting a node doesn't re-render the graph.
-- Turn on only-render-visible-elements for large graphs.
-- Per-render work (coverage analysis, issue collection, sanitizing) must be
-  single-pass, memoized, and early-out.
-- Memo deps must be scalars or stable references; a memo depending on the
-  nodes array recomputes on every drag — keep it proportional and
-  referentially stable.
-
-## Review checklist (apply to every UI PR)
-
-1. [ ] No dep-less effects; no array/object identity in deps without a scalar key.
-2. [ ] No `setState` in a per-token / per-event / per-frame loop — batched?
-3. [ ] No sync storage I/O or full-list `JSON.stringify` per update.
-4. [ ] Hot callbacks (canvas handlers, pollers, stream handlers) stable across renders?
-5. [ ] Projections return input identity when idle; clones only changed items.
-6. [ ] The repo's lint/type gate is clean (hooks rules enforced — zero warnings is the bar).
+Canvas specifics and the PR checklist live in
+`.agents/skills/react-next-performance/SKILL.md`.

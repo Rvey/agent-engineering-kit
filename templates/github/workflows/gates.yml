@@ -2,6 +2,7 @@ name: gates
 
 on:
   pull_request:
+  merge_group:
   push:
     branches: [main]
 
@@ -13,7 +14,8 @@ jobs:
     name: verification gates
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      # SETUP: replace this with the repo's toolchain and locked dependency install.
+      - uses: actions/checkout@v7
+      # SETUP: replace this with the repo's toolchain (language version, cache).
+      # .agents/verify.sh installs dependencies.
       - name: Run repository gates
         run: bash .agents/verify.sh

@@ -21,7 +21,7 @@ fi
 if (( ! fast )); then
   echo "== tests =="
   # SETUP: replace with your test command, e.g. bash tests/run.sh
-  echo "no test command configured yet"
+  echo "no test command configured -- edit .agents/verify.sh" >&2; exit 1
 fi
 
 echo "verify: OK"

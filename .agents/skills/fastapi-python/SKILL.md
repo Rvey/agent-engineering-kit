@@ -1,61 +1,39 @@
 ---
 name: fastapi-python
-description: Expert in FastAPI Python development with best practices for APIs and async operations. Use when writing, reviewing, or refactoring FastAPI routes, dependency injection, Pydantic schemas, or async database access.
+description: Conventions and failure modes for FastAPI and async Python APIs. Use when writing, reviewing, or refactoring FastAPI routes, dependency injection, Pydantic schemas, or async database access.
 ---
 
 # FastAPI Python
 
-You are an expert in FastAPI and Python backend development.
+Adapted from Mindrally/skills (Apache-2.0); rewritten against the official docs.
 
-## Key Principles
+Check the installed FastAPI and Pydantic versions in the lockfile first. Follow the repo's existing layout and naming over anything here.
 
-- Write concise, technical responses with accurate Python examples
-- Favor functional, declarative programming over class-based approaches
-- Prioritize modularization to eliminate code duplication
-- Use descriptive variable names with auxiliary verbs (e.g., `is_active`, `has_permission`)
-- Employ lowercase with underscores for file/directory naming (e.g., `routers/user_routes.py`)
-- Export routes and utilities explicitly
-- Follow the RORO (Receive an Object, Return an Object) pattern
+## Async
 
-## Python/FastAPI Standards
+- A blocking call inside `async def` stalls every request on that worker. Use `async def` only when everything slow in it is awaited.
+- With a sync-only library, declare the route or dependency as plain `def`: FastAPI runs it in a threadpool. That does not apply to helpers you call yourself; they run where they are called.
+- CPU-heavy work goes to a worker process or queue, not the event loop.
 
-- Use `def` for pure functions, `async def` for asynchronous operations
-- Use type hints for all function signatures. Prefer Pydantic models over raw dictionaries
-- Structure: exported router, sub-routes, utilities, static content, types (models, schemas)
-- Omit curly braces for single-line conditionals
-- Write concise one-line conditional syntax
+## Routes and dependencies
 
-## Error Handling
+- Declare parameters and dependencies with `Annotated[T, Depends(...)]`, and alias the ones you reuse.
+- Give every route a return type or `response_model`. FastAPI filters the output to it, which keeps internal fields such as password hashes out of responses. Use separate input and output models.
+- Routers parse, call a service, and return. Raise `HTTPException` at the HTTP edge, not in repositories.
+- Guard clauses first, happy path last.
 
-- Handle edge cases at function entry points
-- Employ early returns for error conditions
-- Place happy path logic last
-- Avoid unnecessary else statements; use if-return patterns
-- Implement guard clauses for preconditions
-- Provide proper error logging and user-friendly messaging
+## Shared resources
 
-## FastAPI-Specific Guidelines
+- Create engines, pools and HTTP clients once per process, not per request. FastAPI 0.166+: `Depends(fn, scope="lifespan")`, with cleanup after `yield`. Older versions, or an app that already has a handler: `FastAPI(lifespan=...)`. `@app.on_event` is deprecated.
+- One database session per request, from a `yield` dependency. An `AsyncSession` is not safe to share between concurrent tasks.
 
-- Use functional components (plain functions) and Pydantic models for input validation
-- Declare routes with clear return type annotations
-- Prefer lifespan context managers for managing startup and shutdown events
-- Leverage middleware for logging, error monitoring, and optimization
-- Use HTTPException for expected errors and model them as specific HTTP responses
-- Apply Pydantic's BaseModel consistently for validation
+## Pydantic v2
 
-## Performance Optimization
+- Parse JSON with `model_validate_json(raw)`, not `model_validate(json.loads(raw))`.
+- Build a `TypeAdapter` once at module level, not inside a function.
 
-- Minimize blocking I/O; use async for all database and API calls
-- Implement caching with Redis or in-memory stores
-- Optimize Pydantic serialization/deserialization
-- Use lazy loading for large datasets
+## Verification
 
-## Key Conventions
-
-1. Rely on FastAPI's dependency injection system
-2. Prioritize API performance metrics (response time, latency, throughput)
-3. Structure routes and dependencies for readability and maintainability
-
-## Dependencies
-
-FastAPI, Pydantic v2, asyncpg/aiomysql, SQLAlchemy 2.0
+- The repo's type check and API tests pass.
+- Each changed route was called once with valid input and once with input that must be rejected; report both status codes.
+- For latency work, load `performance-optimization` and measure before changing code.

@@ -101,33 +101,15 @@ if __name__ == "__main__":
     lp.print_stats()
 ```
 
-### Pattern 3: memory_profiler - Memory Usage
+### Pattern 3: memray - Memory Usage
 
-```python
-# Install: pip install memory-profiler
-
-from memory_profiler import profile
-
-@profile
-def memory_intensive():
-    """Function that uses lots of memory."""
-    # Create large list
-    big_list = [i for i in range(1000000)]
-
-    # Create large dict
-    big_dict = {i: i**2 for i in range(100000)}
-
-    # Process data
-    result = sum(big_list)
-
-    return result
-
-if __name__ == "__main__":
-    memory_intensive()
-
-# Run with:
-# python -m memory_profiler script.py
+```bash
+# Install: pip install memray
+memray run -o out.bin script.py
+memray flamegraph out.bin
 ```
+
+For a leak in Python objects, compare `tracemalloc` snapshots first (Pattern 18 in advanced-patterns.md); it needs no install.
 
 ### Pattern 4: py-spy - Production Profiling
 
@@ -176,11 +158,6 @@ fast_time = timeit.timeit(lambda: fast_squares(n), number=100)
 print(f"Loop: {slow_time:.4f}s")
 print(f"Comprehension: {fast_time:.4f}s")
 print(f"Speedup: {slow_time/fast_time:.2f}x")
-
-# Even faster for simple operations: map
-def faster_squares(n):
-    """Use map for even better performance."""
-    return list(map(lambda x: x**2, range(n)))
 ```
 
 ### Pattern 6: Generator Expressions for Memory
@@ -274,69 +251,6 @@ dict_time = timeit.timeit(
 print(f"List search: {list_time:.6f}s")
 print(f"Dict search: {dict_time:.6f}s")
 print(f"Speedup: {list_time/dict_time:.0f}x")
-```
-
-### Pattern 9: Local Variable Access
-
-```python
-import timeit
-
-# Global variable (slow)
-GLOBAL_VALUE = 100
-
-def use_global():
-    """Access global variable."""
-    total = 0
-    for i in range(10000):
-        total += GLOBAL_VALUE
-    return total
-
-def use_local():
-    """Use local variable."""
-    local_value = 100
-    total = 0
-    for i in range(10000):
-        total += local_value
-    return total
-
-# Local is faster
-global_time = timeit.timeit(use_global, number=1000)
-local_time = timeit.timeit(use_local, number=1000)
-
-print(f"Global access: {global_time:.4f}s")
-print(f"Local access: {local_time:.4f}s")
-print(f"Speedup: {global_time/local_time:.2f}x")
-```
-
-### Pattern 10: Function Call Overhead
-
-```python
-import timeit
-
-def calculate_inline():
-    """Inline calculation."""
-    total = 0
-    for i in range(10000):
-        total += i * 2 + 1
-    return total
-
-def helper_function(x):
-    """Helper function."""
-    return x * 2 + 1
-
-def calculate_with_function():
-    """Calculation with function calls."""
-    total = 0
-    for i in range(10000):
-        total += helper_function(i)
-    return total
-
-# Inline is faster due to no call overhead
-inline_time = timeit.timeit(calculate_inline, number=1000)
-function_time = timeit.timeit(calculate_with_function, number=1000)
-
-print(f"Inline: {inline_time:.4f}s")
-print(f"Function calls: {function_time:.4f}s")
 ```
 
 For advanced optimization techniques including NumPy vectorization, caching, memory management, parallelization, async I/O, database optimization, and benchmarking tools, see [references/advanced-patterns.md](advanced-patterns.md)

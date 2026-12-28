@@ -25,54 +25,26 @@ is cheaper than a wiki page because agents actually load it.
    `references/` and fix relative links.
 3. **Adapt the commands.** Replace upstream commands/paths with your repo's
    real gates. Keep the workflow intact; change the wiring.
-4. **Check the frontmatter.** `name` + a `description` that starts with what
-   it does and includes "Use when…" triggers. The description is the trigger
-   an agent matches against — write it for that decision.
-5. **Keep it minimal and verifiable.** Steps a human maintainer would accept,
-   plus a verification gate. Delete anything you would not enforce.
+4. **Check the frontmatter.** `name` matches the directory. `description` is
+   third person, puts the main use case first and includes "Use when…". Keep
+   it under 1,024 characters, the Agent Skills limit.
+5. **Keep it short.** SKILL.md stays under 500 lines, with references linked
+   directly from it, one level deep. State the outcome, the constraints and
+   the check that proves done. Spell out steps only where the order matters.
+   Leave out what a current model already knows and what a linter enforces.
 6. **Wire it into `AGENTS.md`.** Add a row to the routing table with *when*
    to load it. A skill that is not in the table does not exist.
-7. **Smoke-test it.** Give the agent a real task that should trigger it; if
-   the agent doesn't load it, the description or the table is wrong — fix
-   those, not the agent.
+7. **Test it on real tasks.** Run one that should trigger it, one that should
+   not, and one with and without the skill. If it misses or misfires, fix the
+   description. If the result is no better with it, delete the skill. Repeat
+   when the model changes.
 8. **Commit the skill and the table together.** One change, one review.
 
 ## Scaffold
 
 ```bash
 scripts/new-skill.sh my-skill-name
-# creates .agents/skills/my-skill-name/SKILL.md with frontmatter + skeleton
-```
-
-## Template
-
-```markdown
----
-name: my-skill-name
-description: "What it does in one line. Use when <trigger 1>, <trigger 2>, or <trigger 3>."
----
-
-# My Skill Name
-
-One paragraph on the philosophy / why this workflow exists.
-
-## When to use
-
-- <concrete trigger>
-- <concrete trigger>
-
-## When NOT to use
-
-- <case that belongs to another skill>
-
-## Workflow
-
-1. <step with a deliverable>
-2. <step with a deliverable>
-
-## Verification
-
-- <command that proves the work is done>
+# creates .agents/skills/my-skill-name/SKILL.md; the script holds the only template
 ```
 
 ## Rules

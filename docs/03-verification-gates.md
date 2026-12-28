@@ -17,28 +17,33 @@ checked. Define them before the code exists.
 4. **Gates appear in the handoff with their real output.** No paraphrasing.
 5. **The same commands run locally and in CI.** A gate that only exists in CI
    slows the loop; a gate that only exists locally is not a gate.
+6. **The agent never edits the check that judges it.** A person reviews
+   acceptance tests before the code is written, and `CODEOWNERS` covers them,
+   `.agents/verify.sh`, hooks and CI. In Claude Code, once setup is finished,
+   you can also deny the edit; see
+   [docs/07](07-loop-enforcement.md#optional-claude-code-deny-rules).
 
-## The four gate classes
+## The gate classes
 
 | Class | What it proves | Example commands |
 |---|---|---|
 | Lint / format | Style, imports, hooks rules, budget warnings | `npm run lint`, `ruff check .`, `prettier --check .` |
 | Types | Contracts still line up across modules | `npm run typecheck`, `tsc --noEmit`, `mypy` |
 | Tests | Behavior at the owner boundary still holds | `npm run test:runtime`, `pytest -q`, `vitest run` |
-| Build / runtime | The app compiles and boots | `npm run build`, `docker build .`, smoke script |
+| Build | The app compiles and packages | `npm run build`, `docker build .` |
+| Running app | A user can do the thing that changed | Start it, drive the changed flow, keep the output or screenshot |
 
-## Example matrix (from the source setup)
+## Prove it in the running app
 
-Adapt names to your stack; keep the shape — one command per concern, one
-place that lists them:
+Passing tests do not show that the app works. Record once how to start and
+drive it, as a repo skill, so every agent can do it from a fresh clone; the
+[`full-setup` skill](../.agents/skills/full-setup/SKILL.md) says what the
+recipe contains and where it lives.
 
-```bash
-npm run lint                 # ESLint, zero errors
-npm run lint:runtime         # ruff check, line-length 120, clean
-npm run typecheck --workspace=web
-npm run test:runtime         # uv run pytest
-npm run build:web
-```
+Make the app easy to check: seeded data, a test user, links straight to
+hard-to-reach states, and a clock you can set.
+
+## Map gates to paths
 
 Mapped into `AGENTS.md` as: "after touching X, run Y". The mapping matters —
 an agent that doesn't know which gate covers which area will run none of them.
@@ -68,7 +73,7 @@ an agent that doesn't know which gate covers which area will run none of them.
 - [ ] Lint clean (zero errors; warnings inside budget)
 - [ ] Types check after any typed-code change
 - [ ] Tests pass at the touched boundary
-- [ ] Build/boot passes after app-level changes
+- [ ] Changed flow driven in the running app, with evidence, or listed as not checked
 - [ ] Performance changes have before/after numbers
 - [ ] Suppressions each carry a reason
 - [ ] Handoff lists the gates actually run, with output

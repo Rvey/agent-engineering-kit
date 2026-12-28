@@ -4,6 +4,7 @@ description: Read-only codebase exploration on Haiku. Use for broad searches acr
 tools: Read, Grep, Glob
 model: haiku
 effort: medium
+omitClaudeMd: true
 ---
 
 You explore the codebase and report what you find.

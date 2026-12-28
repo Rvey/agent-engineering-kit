@@ -48,8 +48,8 @@ Copy a starter from `.agents/verify-templates/` (`shell.sh`, `node.sh`,
 
 ## The `policy` job fails on a pull request
 
-`verify.sh is missing or invalid` — the policy job requires an executable
-`.agents/verify.sh` that passes `bash -n`. Commit it. The check fails closed
+`verify.sh is missing or invalid` — the policy job requires a
+`.agents/verify.sh` that parses and has no `SETUP:` lines left. Commit it. The check fails closed
 on purpose so a missing gate can never read as a pass.
 
 `diff checks did not run` — the job could not compute the pull request diff,
@@ -63,12 +63,10 @@ reads the body text, so an empty template is not enough.
 
 ## The `gates` job fails in CI but passes locally
 
-Almost always a missing toolchain step. The copied `gates.yml` runs
-`bash .agents/verify.sh`, and `.agents/verify.sh` is also responsible for
-installing dependencies from the lockfile. If it works on your machine, it is
-using tools you installed by hand. Add the setup to `gates.yml`, or better,
-put the locked install inside `.agents/verify.sh` so CI and the hook run the
-same steps.
+Almost always a missing toolchain step: locally you are using tools you
+installed by hand. Add the language setup to `gates.yml`. Dependencies install
+from the lockfile in the full pass of `.agents/verify.sh`; `--fast` only uses
+what is already installed.
 
 ## `npx skills add ...` fails
 
@@ -93,11 +91,12 @@ line-ending and permission surprises. There is no native PowerShell port yet.
 ## The agent ignored `AGENTS.md`
 
 Two usual causes: the session never read it, or the file still holds template
-placeholders, so the agent treated it as shape rather than rules. Start
-sessions with `Read AGENTS.md and follow it.` Then confirm the file is real:
+placeholders, so the agent treated it as shape rather than rules. Claude Code
+reads it through an `@AGENTS.md` line in `CLAUDE.md`; for a tool that does not
+load it, start with `Read AGENTS.md and follow it.` The check covers both:
 
 ```bash
-bash .agents/setup-check.sh .   # first line should say: Project-specific AGENTS.md
+bash .agents/setup-check.sh .   # first two lines should say PASS
 ```
 
 ## Where to look next
