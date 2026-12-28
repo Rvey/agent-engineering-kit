@@ -1,8 +1,8 @@
 # The agent workflow
 
 This is the loop every task follows in a repo using this kit. It exists to
-make agent work **predictable**: same intake, same skill selection, same
-proof of done. The details matter less than the order.
+make agent work **predictable**: a clear outcome going in, the same proof of
+done coming out. Between those, the agent chooses the route.
 
 ```
 intake → brief (if vague) → load ONE skill → ground → implement
@@ -17,10 +17,12 @@ intake → brief (if vague) → load ONE skill → ground → implement
    in, real commands and the project's own incident rules out. Never copy the
    template; the skill's anti-slop gate rejects placeholder or generic output.
 3. Wire the verification gates into CI.
-4. Install the pre-commit hook (`scripts/install-hooks.sh .`), require the
+4. Install the pre-commit hook (`bash .agents/install-hooks.sh .`), require the
    `policy / loop evidence` check in branch protection, and set CODEOWNERS.
    See [docs/07-loop-enforcement.md](07-loop-enforcement.md).
-5. Tell every session to start with: `Read AGENTS.md and follow it.`
+5. Check that your agent loads `AGENTS.md` on its own (Claude Code does, through
+   the shipped `CLAUDE.md`). Only a tool that does not needs
+   `Read AGENTS.md and follow it.` as its first message.
 
 ## Stage 1 — Intake
 
@@ -28,7 +30,7 @@ Two kinds of tasks:
 
 | Kind | Signal | Action |
 |---|---|---|
-| **Clear** | Names scope, deliverables, constraints, verification | State the `boost-prompt` route line, then load the owning skill and go |
+| **Clear** | Names scope, deliverables, constraints, verification | State the `boost-prompt` route line, get a yes, then load the owning skill and go |
 | **Vague** | "fix auth", "make it faster", "add billing", one-liners | Load `boost-prompt` first — **no code until the brief is agreed** |
 
 A good brief is short and testable:
@@ -46,11 +48,13 @@ Let users export their flow runs as CSV.
 - GET /runs/{id}/export returns text/csv with all run steps
 
 ## Constraints
+- Must not change: the existing runs API and tables
 - Must not block the API; stream the response
-- Reuse the existing runs repository; no new tables
 
-## Verification
-- npm run test:runtime, npm run lint --workspace=web, manual download check
+## Done when
+- A new runtime test fails now and passes after; the button downloads the
+  seeded run as CSV in the running app
+- Checking: tests for what changed, once, then the full gates once at the end
 
 ## Open questions
 - CSV column set: reuse the UI table columns?
@@ -124,12 +128,13 @@ runs only when someone asks for one.
 
 ## Stage 7 — Verification gates
 
-Every gate is a command; run all that apply and paste the real output:
+Every gate is a command; paste the real output. While working, run the checks
+for what changed, once. Run the full `.agents/verify.sh` once at the end, and
+don't re-run what already passed. Check more only for migrations, other risky
+changes and bugs that are hard to reproduce.
 
-- lint (zero errors)
-- typecheck (after typed code changes)
-- tests (after backend/runtime changes)
-- build (after app-level changes)
+Then prove the change in the running app: drive the changed flow and one case
+that should fail ([docs/03](03-verification-gates.md)).
 
 New code stays inside the size/complexity budgets even when they are warn-level
 debt. Every suppression carries a comment explaining itself — unexplained
@@ -139,10 +144,10 @@ suppressions are rejected.
 
 Report:
 
-- what changed and where;
-- which gates ran, with results;
-- what was left risky or deferred, and why;
-- follow-ups, named.
+- what changed and where, and which part is hardest to undo;
+- what was run for each change, with results;
+- what was **not** checked, and why;
+- decisions made along the way, and other work noticed but not done.
 
 No silent scope creep. If the diff grew beyond the brief, say so.
 

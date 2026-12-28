@@ -31,7 +31,7 @@ Check the result:
 bash .agents/setup-check.sh .
 ```
 
-It lists each missing step with its fix and exits non-zero until local setup is ready. From then on, start every agent session with `Read AGENTS.md and follow it.`
+It lists each missing step with its fix and exits non-zero until local setup is ready. From then on, agents that load `AGENTS.md` need no opening message (Claude Code does, through the shipped `CLAUDE.md`); tell any other tool `Read AGENTS.md and follow it.`
 
 **Requirements:** bash 3.2 or newer, `curl`, `tar`, and `git`, on macOS or Linux. [`gum`](https://github.com/charmbracelet/gum) or [`fzf`](https://github.com/junegunn/fzf) give nicer pickers in the menu but aren't needed.
 
@@ -73,7 +73,7 @@ text; the skill extracts the facts either way.
 ### 2. Answer its questions
 
 At most 4, and only about things the repo cannot answer: product name and
-purpose, which directory owns which surface, which discovered commands are the
+purpose, which discovered commands are the
 real gates, and incidents you never want repeated. "Use your judgment" is a
 valid answer — the skill decides and records the decision in its handoff.
 
@@ -99,8 +99,7 @@ and re-run the prompt.
 | No repo yet, brief only | Builds from the brief; unanswered facts stay out of the file until you confirm them |
 
 Re-run the generation whenever the stack changes or an incident class appears.
-Then wire the same gates into CI and start sessions with `Read AGENTS.md and
-follow it.`
+Then wire the same gates into CI.
 
 ## Usage
 
@@ -165,12 +164,12 @@ It compares your install with the kit and labels what it finds:
 | `update <skill>` | An installed skill whose files differ from the kit's | Overwrites the files that differ; your extra files stay |
 | `new <skill>` | A kit skill you don't have | Copies it in |
 | `retired <skill>` | A skill the kit removed, shown with its replacement | Deletes the old folder, but only if every file in it is unedited kit content |
-| `update .agents/skills/README.md` | An older kit copy of the skills README that you never edited | Replaces it with the current copy |
+| `update <kit file>` | An older kit copy of the skills README, setup scripts, hooks, verify starters or policy script that you never edited | Replaces it with the current copy |
 | `keep` | Something you edited or linked locally | Leaves it alone for you to fix by hand |
 
-Then it asks what to do: update the installed skills, add all new ones, both, or go skill by skill. Deleting a retired skill and replacing the README each ask for their own yes. Without a terminal, decide up front: `--update --yes` does everything in the table, and `--update --skills deslop,bruh` handles just those skills (it only reports retired skills and the README). Add `--dry-run` to see the plan first.
+Then it asks what to do: update the installed skills, add all new ones, both, or go skill by skill. Deleting a retired skill and replacing a kit file each ask for their own yes. Without a terminal, decide up front: `--update --yes` does everything in the table, and `--update --skills deslop,bruh` handles just those skills (it only reports retired skills and older kit files). Add `--dry-run` to see the plan first.
 
-`--update` touches only `.agents/skills/` and never edits `AGENTS.md`. Two follow-ups are yours:
+`--update` changes only skills and the kit files above, and never edits `AGENTS.md`, your workflows or your `verify.sh`. Two follow-ups are yours:
 
 - For each skill it added, copy its routing row from the kit's `templates/AGENTS.template.md` into your `AGENTS.md` (or ask your agent to).
 - For a retired skill, it prints every `file:line` in `AGENTS.md` (and in a skills README it kept) that still names it. Point those lines at the replacement.
@@ -188,10 +187,10 @@ Two shortcuts cover most missing steps: `bash .agents/setup-check.sh . --fix` cr
 To set it up by hand instead:
 
 1. **Generate `AGENTS.md`.** Run the generation prompt in your agent; see [Generate `AGENTS.md`](#generate-agentsmd).
-2. **Define your verification gates.** The copied `.github/workflows/gates.yml` runs `.agents/verify.sh`. Add your toolchain and dependency install, then require the gate and policy checks in branch protection. See [docs/03-verification-gates.md](docs/03-verification-gates.md).
+2. **Define your verification gates.** The copied `.github/workflows/gates.yml` runs `.agents/verify.sh`. Add your toolchain there (`verify.sh` installs dependencies), then require the gate and policy checks in branch protection. See [docs/03-verification-gates.md](docs/03-verification-gates.md).
 3. **Write `REVIEW.md`.** Fill in the starter: what counts as a failure in this repo, the rules and owner for each area, and the paths reviewers skip. Every reviewer, human or AI, reads it. `CLAUDE.md` is a one-line import of `AGENTS.md`; leave it as is.
 4. **Turn on loop enforcement.** Run `bash .agents/install-hooks.sh .`, rename `.github/CODEOWNERS.example` to `.github/CODEOWNERS` with real owners, and protect `main`: required checks, resolved conversations, dismissed stale approvals. Each setting and why it exists: [docs/07-loop-enforcement.md](docs/07-loop-enforcement.md).
-5. **Start every session with** `Read AGENTS.md and follow it.`, then give the agent the task.
+5. **Give the agent the task.** If your tool does not load `AGENTS.md` on its own, start with `Read AGENTS.md and follow it.`
 
 Every PR body then states its **risk** (low, medium or high) and **how to revert** it. Risk follows what the change touches, not who wrote it: the policy check forces `high` for auth, payments, secrets, CI, release and install paths, and a high-risk PR needs two human approvals on its latest commit. After the merge, [docs/09-shipping-and-rollback.md](docs/09-shipping-and-rollback.md) covers merge queues, feature flags, staged rollout, one-step reverts and turning incidents into the reviewer's test set.
 
@@ -242,7 +241,7 @@ Full walkthrough: [docs/01-agent-workflow.md](docs/01-agent-workflow.md).
 | `agents-md` | Setting up or refreshing a repo's `AGENTS.md`; template has placeholders; onboarding a project |
 | `full-setup` | Completing kit adoption, including CI, hooks, and required review checks |
 | `boost-prompt` | Every task (route: model, effort, helpers, sessions); a vague request also gets a brief first |
-| `context-engineering` | Starting a session, switching tasks, or output quality drops |
+| `context-engineering` | Configuring rules/context, agent ignores conventions or invents APIs, or work spanning several sessions |
 | `frontend-ui-engineering` | Building or modifying user-facing UI (design system, layout, a11y, anti-slop) |
 | `documentation-and-adrs` | Recording a decision, changing a public API, shipping user-facing behavior |
 | `react-next-performance` | Writing or reviewing React/Next client components, hooks, effects, streaming UI, canvas code |
@@ -261,12 +260,12 @@ Details and provenance: [docs/02-skill-catalog.md](docs/02-skill-catalog.md) and
 
 `boost-prompt` gives every task a route line (model, effort, helpers, sessions) that you approve before work starts. The rules live in [its SKILL.md](.agents/skills/boost-prompt/SKILL.md).
 
-- **Claude Code** (this branch): bootstrap installs `.claude/` with pinned helpers (`scout`, `Explore`, `worker`, `reviewer`). The routing rule itself is one line in `AGENTS.md`; there are no hooks.
+- **Claude Code** (this branch): bootstrap installs `.claude/` with pinned helpers (`scout`, `Explore`, `worker`, `reviewer`). The routing rule itself is one line in `AGENTS.md`; no hook enforces it. A separate Stop hook that runs your fast gates is [opt-in](docs/07-loop-enforcement.md#optional-claude-code-stop-hook).
 - **Codex (OpenAI)**: the same setup for GPT-6.1 models (Luna, Terra, Sol; never Astra) is being built on the [`codex-setup`](https://github.com/Rvey/agent-engineering-kit/tree/codex-setup) branch. Until it is merged, Codex users install from that branch.
 
 ## Hard rules
 
-The eight performance guards in [docs/04-performance-guards.md](docs/04-performance-guards.md) (and summarized in `AGENTS.md`) each came from a real production incident — dep-less effects firing on every drag frame, `setState` per stream token, unstable callbacks resetting pollers, and friends. They are the highest-leverage part of this kit: every one of them is a bug class that agents reintroduce by default unless the rule is in front of them.
+The eight performance guards in [docs/04-performance-guards.md](docs/04-performance-guards.md) each came from a real production incident — dep-less effects firing on every drag frame, `setState` per stream token, unstable callbacks resetting pollers, and friends. They are the highest-leverage part of this kit: every one of them is a bug class that agents reintroduce by default unless the rule is in front of them.
 
 ## Why this exists
 
@@ -294,7 +293,7 @@ CI runs the same checks on every push ([`.github/workflows/kit.yml`](.github/wor
 
 Two data files keep `--update` safe for adopters:
 
-- When you change `.agents/skills/README.md`, add the new version's hash to `scripts/shipped-files.txt`. The smoke test fails until you do.
+- When you change a file listed in `scripts/shipped-files.txt` (skills README, setup scripts, hooks, verify starters, policy script), add the new version's hash to `scripts/shipped-files.txt`. The smoke test fails until you do.
 - When you retire a skill, add one line for each file it ever shipped to `scripts/retired-skills.txt`, so `--update` can recognise unedited copies and remove them.
 
 Contributor steps and review rules: [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -312,11 +311,11 @@ Contributor steps and review rules: [CONTRIBUTING.md](CONTRIBUTING.md).
 | `docs/` | The playbooks: agent workflow, skill catalog, verification gates, performance guards, adding skills, repo structure, loop enforcement, troubleshooting, shipping and rollback |
 | `scripts/bootstrap.sh` | Installs and updates the kit in any repository: guided menu, presets, or flags |
 | `scripts/install.sh` | Runs `bootstrap.sh` straight from GitHub, no clone needed |
-| `scripts/install-hooks.sh` | Installs a pre-commit hook that runs the fast gates (`.agents/verify.sh --fast`) |
+| `scripts/install-hooks.sh` | Installs a pre-commit hook that runs the fast gates (`.agents/verify.sh --fast`); `--claude-stop` enables the opt-in Claude Code Stop hook |
 | `scripts/setup-check.sh` | Reports local setup status and names missing steps, including `AGENTS.md` rows that point at skills that aren't installed |
 | `scripts/new-skill.sh` | Scaffolds a correctly shaped new skill |
 | `scripts/lint.sh` | Fast static checks: shell syntax, shellcheck, skill frontmatter, markdown links |
-| `scripts/retired-skills.txt`, `scripts/shipped-files.txt` | Kit-only data for `--update`: hashes of every file the kit shipped for retired skills and for the skills README, so it only deletes or replaces files you never edited |
+| `scripts/retired-skills.txt`, `scripts/shipped-files.txt` | Kit-only data for `--update`: hashes of every file the kit shipped for retired skills and of the kit-owned files, so it only deletes or replaces files you never edited |
 | `templates/verify/` | Ready-to-edit `verify.sh` starters for shell, Node, and Python repos |
 | `tests/setup-smoke.sh` | Disposable-repo regression test for install, update, remote install, hooks, readiness, and policy |
 | `CREDITS.md` | Upstream sources and licenses for every vendored skill |

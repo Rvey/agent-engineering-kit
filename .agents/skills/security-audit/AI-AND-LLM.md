@@ -59,6 +59,15 @@ Calls or results are routed by attacker-influenceable server names, tool names, 
 **MCP metadata and schema as policy**
 Tool descriptions, resource metadata, prompts, completion hints, or schemas supplied by an MCP peer are trusted as policy or authorization. These fields can guide the model but cannot grant capability. Find the deterministic allowlist, server identity check, and handler authorization that remain authoritative when metadata conflicts.
 
+**Auto-approval rule matching**
+Rules that let a tool call run without confirmation must match the form the executor interprets. Command chaining, substitution, option arguments, and path aliases must not pass a prefix or pattern match. Input the matcher cannot parse must require confirmation.
+
+**Workspace-supplied agent configuration**
+Agent settings, hooks, tool or server definitions, and instruction files can come from the repository being opened. Before the user trusts that workspace, none may start a process, widen permissions, change endpoints or credentials, or enter the prompt as instruction.
+
+**Generated-code execution boundary**
+Trace every evaluator, interpreter, notebook, or process call that receives model-generated code, including preview and validation steps. Execution must wait for the trust decision on that exact artifact and run in a sandbox without host files, open network, or service credentials.
+
 ## Output and disclosure attack classes
 
 **Insecure output rendering**

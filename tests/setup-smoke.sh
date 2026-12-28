@@ -106,8 +106,25 @@ sed -i.bak '/agent-engineering-kit:template/d' "$target/REVIEW.md" && rm -f "$ta
 expect_failure bash "$target/.agents/setup-check.sh" "$target"
 grep -q 'replace its empty bullets and table rows' "$fixture/command.log"
 printf '# REVIEW.md\n\nFailure: the verify script stops running.\n' > "$target/REVIEW.md"
+expect_failure bash "$target/.agents/setup-check.sh" "$target"
+grep -q 'does not import AGENTS.md' "$fixture/command.log"
+echo '@AGENTS.md.old' >> "$target/CLAUDE.md"
+expect_failure bash "$target/.agents/setup-check.sh" "$target"
+grep -q 'does not import AGENTS.md' "$fixture/command.log"
+echo 'Rules: see @AGENTS.md.' >> "$target/CLAUDE.md"
 bash "$target/.agents/setup-check.sh" "$target" > "$fixture/check.log"
 grep -q 'Local setup: READY' "$fixture/check.log"
+
+# A hook outside core.hooksPath counts only when it calls the gate script.
+git -C "$target" config --unset core.hooksPath
+printf '#!/bin/sh\n# bash .agents/verify.sh --fast\nexit 0\n' > "$default_hook"
+chmod +x "$default_hook"
+expect_failure bash "$target/.agents/setup-check.sh" "$target"
+grep -q 'fast pre-commit gate' "$fixture/command.log"
+printf '#!/bin/sh\nbash .agents/verify.sh --fast\n' > "$default_hook"
+bash "$target/.agents/setup-check.sh" "$target" > "$fixture/check.log"
+rm "$default_hook"
+git -C "$target" config core.hooksPath .githooks
 echo "Readiness check distinguishes incomplete and ready setup: PASS"
 
 git -C "$target" add .
@@ -225,6 +242,20 @@ grep -q 'with a Ratio: note' "$fixture/command.log"
 policy_body="$fixture/body.md"
 echo "Policy requires test evidence and a ratio note for test-heavy diffs: PASS"
 
+# The shipped PR template with Gates and Tests left untouched is not evidence.
+awk '{ print }
+  /^## Risk/ { print "low — fixture change." }
+  /^## How to revert/ { print "Revert the merge commit." }
+  /^## Deslop/ { print "Reviewed the diff." }' \
+  "$kit/templates/github/pull_request_template.md" > "$fixture/body-untouched.md"
+policy_body="$fixture/body-untouched.md"
+seq 1 60 | sed 's/^/expect(b).toBe(1); \/\/ /' > "$target/src/b.test.ts"
+policy_fails_with "non-empty '## Gates' section" "without a '## Tests' section" 'added 60 test lines'
+policy_body="$fixture/body.md"
+cp "$kit/templates/verify/shell.sh" "$target/.agents/verify.sh"
+policy_fails_with 'still has SETUP: lines'
+echo "Policy rejects an untouched PR template and an unedited verify starter: PASS"
+
 grep -v -e '^## Risk' -e '^low — fixture change' "$fixture/body.md" > "$fixture/body-norisk.md"
 policy_body="$fixture/body-norisk.md"
 echo 'export const b = 3;' > "$target/src/b.ts"
@@ -320,6 +351,81 @@ fi
 grep -q "starts with low, medium or high" "$fixture/command.log"
 policy_body="$fixture/body.md"
 echo "Policy requires a risk tier and two human approvals for high-risk changes: PASS"
+
+mkdir -p "$target/.claude"
+echo '{}' > "$target/.claude/settings.json"
+if policy_try; then
+  echo "Expected a change to agent settings to count as high risk" >&2
+  exit 1
+fi
+grep -q 'must be high (got low): .claude/settings.json' "$fixture/command.log"
+echo "Agent settings count as high risk: PASS"
+
+# Opt-in Stop hook.
+stop="$fixture/stop"
+mkdir "$stop"
+git -C "$stop" init -q
+bash "$kit/scripts/bootstrap.sh" --skills deslop "$stop" > "$fixture/command.log"
+test ! -e "$stop/.claude/settings.json"
+expect_failure bash "$stop/.agents/install-hooks.sh" "$stop" --nope
+bash "$stop/.agents/install-hooks.sh" "$stop" --claude-stop > "$fixture/command.log"
+grep -qF '.agents/hooks/stop-gate.sh' "$stop/.claude/settings.json"
+test -z "$(git -C "$stop" config --get core.hooksPath || true)"
+bash "$stop/.agents/install-hooks.sh" "$stop" --claude-stop > "$fixture/command.log"
+grep -q 'already present' "$fixture/command.log"
+echo '{}' > "$stop/.claude/settings.json"
+expect_failure bash "$stop/.agents/install-hooks.sh" "$stop" --claude-stop
+grep -q 'merge this into it by hand' "$fixture/command.log"
+grep -qx '{}' "$stop/.claude/settings.json"
+cat > "$stop/.agents/verify.sh" <<EOF
+#!/usr/bin/env bash
+echo run >> "$fixture/stop-runs"
+test ! -f broken || { echo 'broken file present'; exit 1; }
+EOF
+git -C "$stop" add -A
+git -C "$stop" -c user.name=Smoke -c user.email=smoke@example.invalid commit -qm base
+# stop_hook <stop_hook_active> <expected exit code>
+stop_hook() {
+  local rc=0
+  printf '{"session_id":"s1","cwd":"%s","stop_hook_active":%s}' "$stop" "$1" > "$fixture/stop.json"
+  bash "$stop/.agents/hooks/stop-gate.sh" < "$fixture/stop.json" > "$fixture/stop.out" 2> "$fixture/stop.err" || rc=$?
+  if [[ "$rc" -ne "$2" ]]; then
+    echo "stop-gate: expected exit $2, got $rc" >&2
+    cat "$fixture/stop.err" >&2
+    exit 1
+  fi
+}
+stop_runs() { wc -l < "$fixture/stop-runs" | tr -d ' '; }
+stop_hook false 0
+stop_hook false 0
+[[ "$(stop_runs)" == 1 ]]
+touch "$stop/broken"
+stop_hook false 2
+grep -q 'broken file present' "$fixture/stop.err"
+stop_hook true 2
+stop_hook true 2
+stop_hook true 0
+grep -q 'systemMessage' "$fixture/stop.out"
+stop_hook false 2
+[[ "$(git -C "$stop" status --porcelain)" == '?? broken' ]]
+git -C "$stop" add broken
+git -C "$stop" -c user.name=Smoke -c user.email=smoke@example.invalid commit -qm red
+stop_hook false 2
+git -C "$stop" update-ref refs/remotes/origin/main HEAD
+runs_before="$(stop_runs)"
+stop_hook false 0
+[[ "$(stop_runs)" == "$runs_before" ]]
+# Same size and timestamps as the staged version: only the content differs.
+git -C "$stop" config core.trustctime false
+echo good > "$stop/racy.txt"
+touch -t 202601010000 "$stop/racy.txt"
+git -C "$stop" add racy.txt
+git -C "$stop" -c user.name=Smoke -c user.email=smoke@example.invalid commit -qm racy
+git -C "$stop" update-ref refs/remotes/origin/main HEAD
+echo evil > "$stop/racy.txt"
+touch -t 202601010000 "$stop/racy.txt" "$stop/.git/index"
+stop_hook false 2
+echo "Stop hook is opt-in, returns failures three times, and skips checked content: PASS"
 
 dry_target="$fixture/dry"
 mkdir "$dry_target"
@@ -487,9 +593,26 @@ expect_failure bash "$kit/scripts/setup-check.sh" "$retired_target"
 grep -q 'AGENTS.md routes to missing skills: .agents/skills/old-skill/SKILL.md' "$fixture/command.log"
 echo "--update removes pristine retired skills, keeps edited ones, and setup-check flags dangling rows: PASS"
 
-awk '!/^#/ && $1 == ".agents/skills/README.md" { print $2 }' "$kit/scripts/shipped-files.txt" \
-  | grep -qxF "$(file_sha256 "$kit/.agents/skills/README.md")"
-echo "shipped-files.txt records the current skills README: PASS"
+while read -r shipped shipped_src; do
+  if ! awk -v p="$shipped" '!/^#/ && $1 == p { print $2 }' "$kit/scripts/shipped-files.txt" \
+    | grep -qxF "$(file_sha256 "$kit/$shipped_src")"; then
+    echo "shipped-files.txt lacks the current hash of $shipped" >&2
+    exit 1
+  fi
+done < <(awk '!/^#/ && NF >= 2 { print $1, (NF == 3 ? $3 : $1) }' "$kit/scripts/shipped-files.txt" | sort -u)
+echo "shipped-files.txt records every current kit-owned file: PASS"
+
+# An older policy script is refreshed from its own kit path.
+script_target="$fixture/old-script"
+mkdir "$script_target"
+git -C "$script_target" init -q
+bash "$pkg/scripts/bootstrap.sh" --skills deslop "$script_target" > "$fixture/command.log"
+old_policy="$script_target/.github/scripts/policy-check.sh"
+echo '# old policy script' > "$old_policy"
+echo ".github/scripts/policy-check.sh $(file_sha256 "$old_policy") templates/github/scripts/policy-check.sh" >> "$pkg/scripts/shipped-files.txt"
+bash "$pkg/scripts/bootstrap.sh" --update --yes "$script_target" > "$fixture/command.log"
+cmp -s "$kit/templates/github/scripts/policy-check.sh" "$old_policy"
+echo "--update refreshes unedited kit scripts: PASS"
 
 # Kit-owned README: a fake recorded old version stands in for git history.
 skills_readme="$retired_target/.agents/skills/README.md"

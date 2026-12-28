@@ -31,7 +31,7 @@ randomly and gets disabled the first busy Friday.
 |---|---|
 | `pull_request_template.md` | Requires `## Gates`, `## Deslop`, and (when needed) `## Security` and `## Tests` sections with real content |
 | `workflows/policy.yml` | The no-AI CI job (`policy / loop evidence`) — runs the checks on PR open/edit/push |
-| `workflows/gates.yml` | Runs `.agents/verify.sh`; add the target repo's toolchain and dependency installation |
+| `workflows/gates.yml` | Runs `.agents/verify.sh`; add the target repo's toolchain |
 | `scripts/policy-check.sh` | The check logic: PR evidence, test-change evidence and ratio, suppression reasons, generated `AGENTS.md` |
 | `CODEOWNERS.example` | Rename to `CODEOWNERS` + real owners → security paths force human review |
 
@@ -47,6 +47,50 @@ Install the pre-commit hook from the target repository:
 bash .agents/install-hooks.sh .
 # hook runs: bash .agents/verify.sh --fast  — fast gates before every commit
 ```
+
+### Optional: Claude Code Stop hook
+
+```bash
+bash .agents/install-hooks.sh . --claude-stop
+```
+
+Claude Code then runs the fast gates whenever it tries to finish and is sent
+back with the errors, up to three times per turn. The hook skips content that
+already passed, and a clean tree that is already pushed. If you have a
+`.claude/settings.json`, the installer prints the block to merge instead of
+editing your file.
+
+Start from green gates that finish in under a minute (the hook times out after
+two). Then break a check on purpose and confirm Claude is sent back: a hook that
+exits 1 instead of 2 looks fine and does nothing. Cloud project threads don't
+run repo hooks, so keep the CI checks required. Turn it off by deleting the
+`Stop` entry.
+
+For one long task, `/goal` needs no setup: a second model checks your condition
+after each turn. It sees only the conversation, so have Claude print the
+evidence, say what must not change, and cap the turns.
+
+### Optional: Claude Code deny rules
+
+Merge what fits into the repo's `.claude/settings.json` once setup is finished:
+
+```json
+{
+  "permissions": {
+    "deny": [
+      "Edit(/tests/acceptance/**)",
+      "Edit(/.agents/verify.sh)",
+      "Bash(git reset --hard*)",
+      "Bash(git clean *)",
+      "Bash(gh pr merge *)"
+    ]
+  }
+}
+```
+
+Test for each rule: if the agent gets this wrong once, can you take it back?
+Deny rules cover Claude's file tools and the shell commands it recognizes, not
+every script, so keep the `CODEOWNERS` lines too.
 
 ## Wiring branch protection (the part that makes it blocking)
 
@@ -80,7 +124,7 @@ Every PR body starts with `## Risk` (low, medium or high) and
 |---|---|---|
 | Low | Docs, copy, internal-only features, additive changes behind a flag | One (branch protection) |
 | Medium | Ordinary product changes; sensitive areas such as caching or prompts | One (branch protection) |
-| High | Auth, payments, billing, secrets, uploads, webhooks, CI and release workflows, installers | Two, checked by the policy job |
+| High | Auth, payments, billing, secrets, uploads, webhooks, CI and release workflows, the gate script, hooks, agent settings, `CODEOWNERS`, installers | Two, checked by the policy job |
 
 The policy job forces `high` when the diff touches `SENSITIVE_PATTERNS` or
 `HIGH_RISK_PATTERNS` in `policy.yml`, and then counts human approvals on the
@@ -104,8 +148,8 @@ starter; `setup-check.sh` fails until you fill it in. Add a line under
 
 Before opening a PR, the agent has a fresh-context reviewer read the diff
 against `REVIEW.md` (`/code-review` and `/security-review` in Claude Code, or a
-new subagent). Cap review at three rounds; after that, review only the new
-diff. If you can't say what the automated checks would miss, ask for a real
+new subagent). Cap review at three rounds; if the third still finds failures,
+reconsider the approach, otherwise review only the new diff. If you can't say what the automated checks would miss, ask for a real
 review, not a quick thumbs-up.
 
 The policy job runs on `pull_request`, so it executes the PR's own copy of
@@ -152,7 +196,7 @@ increasing cost:
 - [ ] `AGENTS.md` generated (`agents-md` skill) so the policy's AGENTS.md check passes
 - [ ] `.agents/verify.sh` written by the generator
 - [ ] `gates.yml` installs the target repo's toolchain and successfully runs `.agents/verify.sh`
-- [ ] `scripts/install-hooks.sh <project>` run
+- [ ] `bash .agents/install-hooks.sh .` run
 - [ ] Gate workflow wired and required (docs/03)
 - [ ] `policy / loop evidence` and `gates / verification gates` required in branch protection
 - [ ] `CODEOWNERS` renamed and owners set

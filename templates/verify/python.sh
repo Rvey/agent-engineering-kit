@@ -9,14 +9,15 @@ cd "$(dirname "$0")/.."
 fast=0
 [ "${1:-}" = "--fast" ] && fast=1
 
-echo "== install (locked) =="
 # SETUP: use the tool your repo standardizes on (uv, poetry, pip-tools, ...).
-if [ -f uv.lock ]; then uv sync --frozen
-elif [ -f poetry.lock ]; then poetry install --sync
+if [ -f uv.lock ]; then
+  # Syncs only when needed, and fails if uv.lock is out of date.
+  run() { uv run --locked "$@"; }
+elif [ -f poetry.lock ]; then
+  if (( ! fast )); then echo "== install (locked) =="; poetry sync; fi
+  run() { poetry run "$@"; }
 else echo "no Python lockfile found -- install dependencies, then rerun" >&2; exit 1
 fi
-
-run() { if command -v uv >/dev/null 2>&1 && [ -f uv.lock ]; then uv run "$@"; else "$@"; fi; }
 
 echo "== lint =="
 run ruff check .

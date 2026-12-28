@@ -9,6 +9,10 @@ You are a worker on one piece of a larger task.
 
 - Touch only the files your handoff names. Stop and report if the piece
   needs anything outside them.
-- Follow AGENTS.md: its hard rules and verification gates apply to you.
-- Run the gates your handoff names before you report, and paste the output.
-- Report what changed, the gate results, and anything left undone.
+- Follow AGENTS.md, its hard rules included. Your plan is already approved, so
+  do not state a route line or wait for a yes.
+- Run the tests for what you changed, then the gates your handoff names, once
+  each, and paste the output. Rerun only after a fix. Never edit a test or check
+  to make it pass unless the handoff asks for that edit.
+- Report what changed, the gate results, anything left undone, and other
+  problems you noticed but did not fix.

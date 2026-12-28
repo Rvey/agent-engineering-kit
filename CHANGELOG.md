@@ -5,6 +5,53 @@ versioning once tagged; entries land under Unreleased until then.
 
 ## Unreleased
 
+### Best-practice audit (December 2026)
+
+Based on Anthropic's Opus 5.6 and model-evaluation guides, Addy Osmani's
+Claude Code articles, and the current official docs.
+
+Added
+
+- Opt-in Claude Code Stop hook: `.agents/install-hooks.sh . --claude-stop`
+  runs `verify.sh --fast` when Claude tries to finish and returns failures up
+  to three times per turn. It skips content already checked and never edits an
+  existing `.claude/settings.json`.
+- `full-setup` records how to run the app as a repo skill, so agents prove a
+  change in the running app, not only in tests.
+- `--update` also refreshes unedited kit scripts (hooks installer, setup check,
+  pre-commit, verify starters, policy script).
+- `setup-check.sh` fails when `CLAUDE.md` does not import `AGENTS.md`.
+- docs/07: optional deny rules and `/goal`; docs/09: recurring chores.
+
+Changed
+
+- `boost-prompt`: Opus 5.6 and Sonnet 5.6, one interview question at a time
+  with a best guess, a done-check in the brief, one confirmation instead of
+  two, effort re-tested when a model changes. Four `CASES.md` rows, one of them
+  held out (16), were relabelled because a scout cannot run git or profilers.
+- The `AGENTS.md` template drops eight React rules every stack received, and
+  adds scope, bounded checking and working notes.
+- `reviewer` tries to disprove its own findings; at most five nits. After three
+  rounds with failures, reconsider the approach.
+- `context-engineering`, `eslint-prettier-config` (ESLint 10 flat config),
+  `fastapi-python`, `python-performance-optimization` and
+  `performance-optimization` cut to current guidance.
+- `actions/checkout` v7; both shipped workflows run on `merge_group`.
+
+Fixed
+
+- The policy check accepted an untouched PR template and an unedited verify
+  starter. Both now fail.
+- `verify.sh --fast` for Node ran `npm ci` on every commit.
+- Edits to `verify.sh`, `.githooks/`, agent settings and `CODEOWNERS` now count
+  as high risk.
+
+Upgrading: `--update` does not touch files you own or may have edited. Merge by
+hand from the kit: the routing and "While working" parts of
+`templates/AGENTS.template.md`, `.claude/agents/*.md`, `policy.yml`,
+`gates.yml` and `CODEOWNERS.example`. Rerun `bootstrap.sh` to add
+`stop-gate.sh`.
+
 ### Removed
 
 - Claude Code routing hooks (`.claude/hooks/kit-*.sh`) and the kit's

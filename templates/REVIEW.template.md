@@ -31,11 +31,19 @@ without a version bump. -->
 
 - Cite a file and line for every finding (`src/api/user.ts:42`). Never guess
   a file name.
-- Report only problems that would cause a failure listed above, or break a
-  rule in `AGENTS.md`. Skip style nitpicks the linters do not enforce.
+- Report problems that would cause a failure listed above, or break a rule in
+  `AGENTS.md`. Anything smaller is a nit: at most five, listed last. Skip
+  what CI already enforces.
+- Try to disprove each finding before reporting it: run the code or trace the
+  path. Drop it if you cannot show how it fails.
+- Read the changes that are hardest to undo first: auth, billing, data
+  deletion, migrations.
 - Flag changes that make `AGENTS.md` or this file out of date.
-- Start with a summary: the number of findings, or "No issues found."
-- Stop after three review rounds. After that, review only the new diff.
+- Start with a summary: the number of findings, or "No issues found." End
+  with what you did not check.
+- Stop after three review rounds. If the third still finds failures,
+  reconsider the approach instead of patching; otherwise review only the new
+  diff.
 
 ## Recurring issues
 

@@ -38,12 +38,17 @@ shows up in review twice, add it under "Recurring issues".
 ## How to report
 
 - Cite a file and line for every finding (`scripts/bootstrap.sh:120`).
-- Report only problems that would cause a failure above or break a rule in
-  `AGENTS.md`. Skip style nitpicks that shellcheck and the lint script do not
-  enforce.
+- Report problems that would cause a failure above or break a rule in
+  `AGENTS.md`. Anything smaller is a nit: at most five, listed last. Skip
+  what shellcheck and the lint script already enforce.
+- Try to disprove each finding before reporting it: run the script in a
+  disposable directory or trace the path. Drop it if you cannot show how it
+  fails.
 - Flag changes that make `AGENTS.md`, the README or this file out of date.
-- Start with a summary: the number of findings, or "No issues found."
-- Stop after three review rounds. After that, review only the new diff.
+- Start with a summary: the number of findings, or "No issues found." End
+  with what you did not check.
+- Stop after three review rounds. If the third still finds failures,
+  reconsider the approach; otherwise review only the new diff.
 
 ## Recurring issues
 

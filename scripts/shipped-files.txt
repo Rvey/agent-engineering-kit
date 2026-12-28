@@ -2,7 +2,7 @@
 # read by scripts/bootstrap.sh; never copied into adopters.
 #
 # One line per shipped version:
-#   <path in the adopter repo> <sha256>
+#   <path in the adopter repo> <sha256> [path in the kit, when it differs]
 # bootstrap.sh --update replaces such a file with the kit's current copy only
 # when the adopter's copy matches one of these hashes (unedited kit content).
 # When you change one of these files, add the new version's hash here;
@@ -16,3 +16,27 @@
 .agents/skills/README.md 3e18631012b580a77ac24bb77037e3184aea89e07929f00868b2cdbb0ccac69c
 .agents/skills/README.md 144f63b2e3eaeb13c7f34e9c91f97f356d25cd18403114cc9dfafff25ba24b4d
 .agents/skills/README.md addfd2cff3ca2052fe4c0c9736eb9aa5ddf291c81885963fcd3e3978a6065e44
+.agents/skills/README.md a8eaf7d0cc4fcb0c620ec3a2536c6596d89ce688dff489fbf8e6cc6ba412afd3
+.agents/install-hooks.sh c6e7c6ef6eb65ad33fd920d565e08ff9814bc645cfa1a27bdac0f17fe6d727a6 scripts/install-hooks.sh
+.agents/install-hooks.sh 9538e40f0b790961d885a5fa7823b49d18af2682ed4f26f7ff91dac8de8fbfaf scripts/install-hooks.sh
+.agents/install-hooks.sh 2e21a12c1eaea39a6a9012abbb3c0f6466fce34cb57e4069c24be9810c1cfc05 scripts/install-hooks.sh
+.agents/setup-check.sh 3704b79c7e85f7e33184a77f95e8e463e1d3e96b1c14b8d0bee3505fbc02a886 scripts/setup-check.sh
+.agents/setup-check.sh 23a8bd4c290e52b83159cd29d200f92203684f6cf81d65ff58f1a7cf5da90ca6 scripts/setup-check.sh
+.agents/setup-check.sh 06f72574c6cc53eb46fcc1f3c101b0d006b8775e7a770bbdab9acf7281f4fe2e scripts/setup-check.sh
+.agents/setup-check.sh 11e35173d2cfc50602ec7fa25e9610b241d2444b42da55fbca82880ca882f18e scripts/setup-check.sh
+.agents/setup-check.sh afc2f06e0bd6a952f3b13f818005e6763c22b60a44070fc7847d9098d5c88a55 scripts/setup-check.sh
+.agents/setup-check.sh 8f0918d989abd51473407ac9995a34f006cd05136d251bddf5ba9f3e7c9e0db8 scripts/setup-check.sh
+.agents/hooks/pre-commit 6038902e0dbf120553db3dd7518dfdc68c352a43103fda6c9646ca233beda5be templates/hooks/pre-commit
+.agents/hooks/stop-gate.sh 0cfc8e7060c75093196af481c72f8c1d727c755d8b140e3d3d68105cb3b823e0 templates/hooks/stop-gate.sh
+.agents/verify-templates/node.sh 0b5c6e42d5dd93afdc5b9e8e342c3500771644fb5272750b396728f143ae9378 templates/verify/node.sh
+.agents/verify-templates/node.sh eda84e7b40676cf393c7f1c5e3f5c18234094f03635ebc9a829b425c01424cca templates/verify/node.sh
+.agents/verify-templates/python.sh aac6efd7139911c30706560d182e962019e0fa0bc73ee2ee18bd88d7f3b5f4cd templates/verify/python.sh
+.agents/verify-templates/python.sh 4945834e51ca58a474e81a4253c45c232b74e2d8806077bc61b02f422087ec8d templates/verify/python.sh
+.agents/verify-templates/shell.sh 0df3866d61f7efd73b98549d27eb79ed86fa408ab20414e9605e08894814d5c7 templates/verify/shell.sh
+.agents/verify-templates/shell.sh d460de51ca62199268055cb1c1334cc11deb9996d80ccfbf2ae450b5e61e1934 templates/verify/shell.sh
+.github/scripts/policy-check.sh 73500b3bdd4f5e19759d131f23dfe53b3c4c3a4385496f5ff8b46e443d317165 templates/github/scripts/policy-check.sh
+.github/scripts/policy-check.sh f8f4502a04b31a00f75f564185460a3c52a5c9108496635e3973b3c48a767cc3 templates/github/scripts/policy-check.sh
+.github/scripts/policy-check.sh a03b9180db35f32c32ae376a4156829546834550edee60c6f2ea46256d4b750e templates/github/scripts/policy-check.sh
+.github/scripts/policy-check.sh 700f3f91435a54289b004e369393c007140f057776dd2e0d8f86f0f4e514dfd9 templates/github/scripts/policy-check.sh
+.github/scripts/policy-check.sh bd5578cd97dd280a97c619a9f735d8a619b2bdd1b22df5fc4874917bde02c330 templates/github/scripts/policy-check.sh
+.github/scripts/policy-check.sh 8ee403b7e6dc54f5f9b37e1e64cb0f5844ffd3c8e5928c38701455f2bc06cf03 templates/github/scripts/policy-check.sh

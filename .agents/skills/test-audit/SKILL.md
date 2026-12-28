@@ -36,10 +36,20 @@ catches, do not write it.
    expect**. If it passes, it tests something that already works: rewrite it
    or drop it. An error (import, typo) is not a failure; fix it and rerun.
 3. Write the smallest code that makes it pass. Nothing extra.
-4. Run the file's tests, then the repo's test gate. Clean up only while green.
+4. Run the tests that cover what you changed. Clean up only while green.
+
+Run the repo's full test gate once, when all the work is done. Do not rerun
+passing tests without a code change, except to reproduce a flaky bug or check a
+risky change such as a migration.
 
 A bug-fix test reproduces the bug and fails on the unfixed code. A regression
 test never seen failing proves the mock, not the fix.
+
+Never weaken the check that judges your work. When an existing test fails, fix
+the code; do not loosen the assertion, skip the test, or widen its tolerance.
+Edit it only when the requested change makes the old expectation wrong, and
+name that test and the reason in the PR's `## Tests` section. If you think the
+test is wrong for any other reason, ask the owner before editing it.
 
 Code that already exists without a test: do not delete it to start over.
 Write the test, break the code on purpose (revert the fix line), watch the
@@ -57,7 +67,14 @@ test fail, then restore the code.
 - No export, flag, or hook in production code that only a test uses. Test
   through the public entry point instead.
 - Edge cases only for input the code will really see (empty list, missing
-  field), not every permutation.
+  field). When a rule must hold for all inputs (round trip, sort, parser),
+  write one property test (Hypothesis, fast-check), not many examples.
+- For ordering bugs (retries, autosave, sync, races), force the failing order
+  in the test; fast-check's scheduler or Hypothesis stateful tests can search
+  for it. For a critical protocol, model it in TLA+, then reproduce each
+  counterexample in the real code before fixing it.
+- Use a property-testing library the repo already has. Adding one needs the
+  owner's yes.
 
 Do not write:
 

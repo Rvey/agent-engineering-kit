@@ -11,9 +11,8 @@ first: a routing table with real skill paths, verification gates that are real
 commands, and rules this project actually earned.
 
 **The failure this prevents:** an agent asked to "set up AGENTS.md" copies the
-kit template verbatim, leaving `<placeholders>`, example stack names, and eight
-performance rules from another codebase. That output is worse than no file —
-it trains every future session to ignore the routing table.
+kit template verbatim, leaving `<placeholders>` and example rules that belong
+to no one. That output is worse than no file — it trains every future session to ignore the routing table.
 
 ## When to use
 
@@ -64,24 +63,29 @@ Follow .agents/skills/agents-md/SKILL.md.
    the marker `agent-engineering-kit:template`, treat the file as replaceable
    — but show the user what changes.
 3. **Ask only what the repo cannot answer** (native question tool, max 4):
-   product name + one-line purpose; which top-level dir owns which surface;
-   which of the discovered commands is the real gate (repos often have stale
-   scripts); incidents the user never wants repeated. If the user says "use
+   product name + one-line purpose; which of the discovered commands is the real
+   gate (repos often have stale scripts); incidents the user never wants repeated. If the user says "use
    your judgment", decide, and state the decision in the handoff.
 4. **Draft from project facts only.** Keep the kit's section order (title +
-   what the project is → Skills routing table → Hard rules → Verification →
-   Where rules live → Review protocol), but write only sections this project
+   what the project is → Skills routing table → Hard rules → While working →
+   Verification → Where rules live → Review protocol), but write only sections this project
    has content for. Delete empty sections — never leave a section skeleton
    behind as an invitation. Route only to skills that exist under
    `.agents/skills/`; check the directory, do not assume.
-5. **Run the anti-slop gate** (below) before writing.
+5. **Check the draft** against the anti-slop gate (below) before writing;
+   run its commands once steps 6 and 7 are done.
 6. **Write `AGENTS.md`** at the repo root. If one exists: merge — never clobber
    user-authored content; list what you removed and why.
+   Give every nested `AGENTS.md` a sibling `CLAUDE.md` containing
+   `@AGENTS.md`.
 7. **Write `.agents/verify.sh`** (`chmod +x`): the same gate commands, lint and
    typecheck first, `test`/`build` guarded so `--fast` skips them (the
-   pre-commit hook runs `--fast`; CI runs the whole script). If
+   pre-commit hook runs `--fast`; CI runs the whole script). Start from the
+   closest `.agents/verify-templates/` starter; if that directory is missing,
+   write a `set -euo pipefail` script that handles `--fast`. If
    `.github/workflows/policy.yml` exists, the Review protocol section must
-   state the PR-body requirement (Gates, Deslop, Security when applicable).
+   name the PR-body sections it enforces: Risk (low, medium or high), How to
+   revert, Gates, Deslop, plus Security and Tests when their paths change.
 8. **Report** the evidence map (each command → source file:line) and the open
    items in chat. Unknowns live in the handoff, not as placeholders in the
    file.
@@ -94,7 +98,7 @@ normal range; longer means padding.
 ```markdown
 # AGENTS.md — <real project name>
 
-<2–3 sentences: what this product is, the stack, where the code lives.>
+<1–2 sentences: what this product is and the stack.>
 
 ## Skills
 Skill lookup order: <repo rule; default: vendored .agents/skills/ wins>.
@@ -102,8 +106,13 @@ Skill lookup order: <repo rule; default: vendored .agents/skills/ wins>.
 |---|---|
 | <real task> | `.agents/skills/<existing-skill>/SKILL.md` |
 
+<the `Routing:` line from references/operating-rules.md, verbatim, when boost-prompt is installed>
+
 ## Hard rules
-1. <rule from an incident the user reported, or one a config enforces>
+1. <rule from an incident the user reported>. Why: <reason>
+
+## While working
+<the section from references/operating-rules.md, verbatim>
 
 ## Verification
 - `<real command>` — <what it proves>
@@ -114,22 +123,6 @@ Skill lookup order: <repo rule; default: vendored .agents/skills/ wins>.
 
 ## Review protocol
 <Only the steps this repo can actually run.>
-```
-
-### Gate script (`.agents/verify.sh`)
-
-```bash
-#!/usr/bin/env bash
-# Verification gates for <project>. Full: bash .agents/verify.sh
-# Fast (pre-commit): bash .agents/verify.sh --fast
-set -euo pipefail
-fast=0; [[ "${1:-}" == "--fast" ]] && fast=1
-<lint command>
-<typecheck command>
-if [[ $fast -eq 0 ]]; then
-  <test command>
-  <build command>
-fi
 ```
 
 ## Verification — anti-slop gate
@@ -153,29 +146,36 @@ done
 # 4. Every gate command traces to real config (spot-check each one).
 grep -nE '`[a-z].*`' AGENTS.md   # then confirm each command in package.json / Makefile / CI / pyproject
 
-# 5. The gate script parses and is executable.
-bash -n .agents/verify.sh && test -x .agents/verify.sh
+# 5. The gate script is executable and really runs. Report a failure that
+#    predates your change; do not drop the gate to get a pass.
+test -x .agents/verify.sh && bash .agents/verify.sh
 ```
 
-**Stranger test:** strip the project name from the file. If every remaining
-sentence would still be true in the kit template repo, it is filler — delete
-it. The file must be false for at least one other repository.
+**Stranger test:** strip the project name from the file. Apart from the
+`Routing:` line and `While working`, which are kit rules kept verbatim, a
+sentence that would still be true in the kit template repo is filler. Delete it.
 
 Also report: line count, and the evidence map (command → source).
 
 ## Rules
 
-- **Never copy template text.** The template is a shape, not content. If a
-  sentence came from the template, rewrite it as a project fact or cut it.
+- **Never copy template text**, except the `Routing:` line and
+  `While working` in [operating-rules.md](references/operating-rules.md). If a sentence came from the template, rewrite it as a
+  project fact or cut it.
 - **Never invent a command.** No command goes in the file unless it exists in
   a manifest, Makefile, CI step, or tool config. Unknown → ask; still unknown →
   leave it out and list it in the handoff.
 - **Never carry over incident rules the user did not tell you about.** The
-  kit's eight performance guards are another codebase's scars.
+  kit's `docs/04-performance-guards.md` describes another codebase's scars.
 - **Placeholders mean "unknown — ask or omit", never "keep me".** A file that
   ships with `<lint command>` is not done.
-- **One owner per rule.** Do not restate a rule that a config or script
-  already enforces; point at the file that enforces it.
+- **Leave out what the agent can see or a tool enforces:** folder tours, rules
+  a linter, hook or CI already checks, step-by-step procedures (make a
+  skill), one-off fixes that no longer apply, "think hard" or "be thorough"
+  (that is the effort setting), brevity slogans, and IMPORTANT/MUST in caps.
+  When refreshing, propose removing these.
+- **Every rule carries its reason.** For a rule that must never break,
+  propose a permission deny rule, hook or CI check as well.
 - **Merge, don't clobber.** Preserve existing user-authored instructions;
   show a diff summary for anything removed.
 - **Gate commands live once.** `.agents/verify.sh`, `AGENTS.md`, the
@@ -191,5 +191,4 @@ Also report: line count, and the evidence map (command → source).
 | Placeholder debt | `<Project Name>`, `<test command>` shipped | Gate 1; omit or ask |
 | Phantom gates | `npm test` when no test script exists | Gate 4; trace every command |
 | Skill ghost | Routing row to a skill not in the repo | Gate 3 |
-| Rule inflation | Generic rules nobody enforces | Cut unless user-reported or config-enforced |
 | Section padding | Nine headings with one line each | Delete empty sections |

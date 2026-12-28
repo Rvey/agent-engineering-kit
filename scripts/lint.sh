@@ -5,7 +5,8 @@
 #   2. shellcheck (required when installed; skipped with a warning otherwise)
 #   3. skill frontmatter (name + description with Use when), references/ integrity,
 #      and .claude/skills/ pointers matching their .agents/skills/ skill
-#   4. relative markdown links resolve to files in the repo
+#   4. rules agents-md copies verbatim match the AGENTS.md template
+#   5. relative markdown links resolve to files in the repo
 set -euo pipefail
 cd "$(dirname "$0")/.."
 failed=0
@@ -49,6 +50,16 @@ for pointer in .claude/skills/*/SKILL.md; do
   [ "$(read_fm "$pointer")" = "$(read_fm "$canonical")" ] || { fail "pointer $pointer frontmatter differs from $canonical"; fm_ok=0; }
   grep -qF "$canonical" "$pointer" || { fail "pointer $pointer does not name $canonical"; fm_ok=0; }
 done
+# The rules agents-md copies verbatim must match the template adopters start from.
+rules_ok=1
+rules=.agents/skills/agents-md/references/operating-rules.md
+verbatim="$(sed -n '/<!-- verbatim:start -->/,/<!-- verbatim:end -->/p' "$rules" | sed '1d;$d')"
+[ -n "$verbatim" ] || { fail "$rules has no verbatim block"; rules_ok=0; }
+while IFS= read -r line; do
+  [ -n "$line" ] || continue
+  grep -qxF -- "$line" templates/AGENTS.template.md || { fail "$rules differs from the template: $line"; rules_ok=0; }
+done <<< "$verbatim"
+if (( rules_ok )); then pass "operating rules match the template"; fi
 if (( fm_ok )); then pass "skill frontmatter + references"; fi
 links_ok=1
 while IFS= read -r md; do

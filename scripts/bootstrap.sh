@@ -28,7 +28,9 @@
 #   --yes                    skip the final confirmation prompt in --interactive mode.
 #   --update                 refresh an existing install: compare installed skills with
 #                            the kit, then prompt to update changed skills, add all new
-#                            skills, or pick skill by skill. Touches only .agents/skills/.
+#                            skills, or pick skill by skill. Also refreshes the kit's
+#                            own scripts and README when they are unedited copies of an
+#                            older kit version. Never adds other files.
 #                            Non-interactive: --update --yes (update + add everything) or
 #                            --update --skills <csv|all> (just those). Works with --dry-run.
 #
@@ -560,20 +562,33 @@ SHIPPED_FILE="$KIT_DIR/scripts/shipped-files.txt"
 
 shipped_paths() {
   [[ -f "$SHIPPED_FILE" ]] || return 0
-  awk '!/^#/ && NF == 2 && $1 ~ /^\.agents\// && $1 !~ /\.\./ { print $1 }' "$SHIPPED_FILE" | sort -u
+  awk '!/^#/ && (NF == 2 || NF == 3) && $1 ~ /^\.(agents|github)\// && $1 !~ /\.\./ { print $1 }' "$SHIPPED_FILE" | sort -u
+}
+
+# Where the kit keeps the current copy; column 3 when it differs from the adopter path.
+shipped_source() {
+  local src
+  src="$(awk -v p="$1" '!/^#/ && NF == 3 && $1 == p { print $3; exit }' "$SHIPPED_FILE")"
+  printf '%s' "${src:-$1}"
 }
 
 # current | stale (unedited older kit version) | edited | unsafe | absent
 shipped_state() {
-  local rel="$1" dest="$TARGET/$1"
-  if [[ ! -e "$dest" && ! -L "$dest" ]] || [[ ! -f "$KIT_DIR/$rel" ]]; then echo absent; return 0; fi
-  if [[ -L "$TARGET/.agents" || -L "$TARGET/.agents/skills" || -L "$dest" || ! -f "$dest" ]] \
+  local rel="$1" dest="$TARGET/$1" src parent
+  src="$KIT_DIR/$(shipped_source "$rel")"
+  if [[ ! -e "$dest" && ! -L "$dest" ]] || [[ ! -f "$src" ]]; then echo absent; return 0; fi
+  parent="$(dirname "$dest")"
+  while [[ "$parent" != "$TARGET" ]]; do
+    if [[ -L "$parent" ]]; then echo unsafe; return 0; fi
+    parent="$(dirname "$parent")"
+  done
+  if [[ -L "$dest" || ! -f "$dest" ]] \
     || [[ -n "$(find "$dest" -prune -links +1)" ]]; then
     echo unsafe; return 0
   fi
-  if cmp -s "$KIT_DIR/$rel" "$dest"; then echo current; return 0; fi
+  if cmp -s "$src" "$dest"; then echo current; return 0; fi
   if ! command -v sha256sum >/dev/null 2>&1 && ! command -v shasum >/dev/null 2>&1; then echo edited; return 0; fi
-  if awk -v p="$rel" '!/^#/ && NF == 2 && $1 == p { print $2 }' "$SHIPPED_FILE" | grep -qxF "$(sha256_of "$dest")"; then
+  if awk -v p="$rel" '!/^#/ && NF >= 2 && $1 == p { print $2 }' "$SHIPPED_FILE" | grep -qxF "$(sha256_of "$dest")"; then
     echo stale
   else
     echo edited
@@ -756,7 +771,7 @@ run_update() {
   for rel in ${claude_stale[@]+"${claude_stale[@]}"}; do copy_file "$KIT_DIR/$rel" "$TARGET/$rel"; done
   for rel in ${stale[@]+"${stale[@]}"}; do
     if cleanup_allowed "Refresh $rel (unedited older kit version)?" "$rel"; then
-      copy_file "$KIT_DIR/$rel" "$TARGET/$rel"
+      copy_file "$KIT_DIR/$(shipped_source "$rel")" "$TARGET/$rel"
     fi
   done
   report_retired_refs
@@ -834,6 +849,8 @@ if [[ "$SKILLS_ONLY" -ne 1 ]]; then
   copy_file "$KIT_DIR/scripts/install-hooks.sh" "$TARGET/.agents/install-hooks.sh"
   copy_file "$KIT_DIR/scripts/setup-check.sh" "$TARGET/.agents/setup-check.sh"
   copy_file "$KIT_DIR/templates/hooks/pre-commit" "$TARGET/.agents/hooks/pre-commit"
+  # Copied but not enabled: install-hooks.sh --claude-stop is the opt-in.
+  copy_file "$KIT_DIR/templates/hooks/stop-gate.sh" "$TARGET/.agents/hooks/stop-gate.sh"
   for starter in "$KIT_DIR"/templates/verify/*.sh; do
     copy_file "$starter" "$TARGET/.agents/verify-templates/$(basename "$starter")"
   done
@@ -880,9 +897,12 @@ Next steps
   3. No .agents/verify.sh yet? Copy one starter and edit the SETUP lines:
          .agents/verify-templates/shell.sh | node.sh | python.sh
      Then bash .agents/setup-check.sh . --fix installs the fast commit hook.
-  4. Start future sessions with: "Read AGENTS.md and follow it."
+  4. Claude Code loads AGENTS.md through CLAUDE.md. If your tool does not load
+     it on its own, start sessions with: "Read AGENTS.md and follow it."
+  5. Optional, Claude Code: bash .agents/install-hooks.sh . --claude-stop
+     runs the fast gates whenever Claude tries to finish.
 
 Docs: docs/01-agent-workflow.md (the loop), docs/03-verification-gates.md
-(gates), docs/04-performance-guards.md (the hard rules), docs/05-adding-a-skill.md,
+(gates), docs/04-performance-guards.md (UI performance), docs/05-adding-a-skill.md,
 docs/07-loop-enforcement.md (making juniors unable to skip the loop).
 NEXT

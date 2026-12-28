@@ -1,5 +1,5 @@
 ---
-description: Web app standards (Next.js/React, TypeScript, structure, performance)
+description: Web app standards (Next.js/React, TypeScript, boundaries, performance)
 globs: apps/web/**
 alwaysApply: false
 ---
@@ -15,28 +15,19 @@ React/Next UI.
 - Strict TypeScript; avoid `any` unless justified and documented
 - Typed API payloads and component props; no type laundering (`as any`,
   widen-then-assert)
-- Small modules, single responsibility; shared contracts live in
-  `packages/shared` (one source of truth)
+- Small modules, single responsibility
 - Prefer `@/` imports; no deep `../../../` chains
 
-## Folder structure
+## Boundaries
 
-- `app/` — App Router; thin pages that compose features
-- `components/ui/` — design-system primitives only
-- `components/<feature>/` — feature UI
-- `features/` — hooks, mutations, selectors (not JSX dumps)
-- `lib/` — env, API clients, domain utilities
-- `app/api/` — BFF only; no domain business logic in the framework layer
+- Pages in `app/` stay thin and compose features
+- `app/api/` is BFF only; no domain business logic in the framework layer
 
 ## Performance
 
 - Server Components by default; tight `"use client"` boundaries
 - `next/dynamic` for heavy client islands (canvas, editors, playgrounds)
-- `React.memo` on custom canvas nodes; stable `nodeTypes`/`edgeTypes`
-  outside render
-- `useMemo` / `useCallback` on hot paths (handlers, derived selectors) — not
-  cargo-culted
-- Prefer derived state and event handlers over `useEffect` chains
+- Effects, memoization, streaming and canvas rules: follow the skill above
 - No effect-driven data fetching when the server layer can own it
 - Never call your own route handlers from Server Components
 
@@ -44,5 +35,4 @@ React/Next UI.
 
 - Layouts, `loading.tsx` / `error.tsx`, streaming where useful
 - Parallel data fetching; env hygiene (`NEXT_PUBLIC_*` only for public values)
-- No dep-less effects, no fresh-identity deps, no per-token `setState`
-  (see `/AGENTS.md` hard rules)
+- Next 16+: `params`, `searchParams`, `cookies()` and `headers()` are async; `middleware.ts` is now `proxy.ts` (keep `middleware.ts` only if you need the edge runtime); `next build` does not lint, so run ESLint in CI

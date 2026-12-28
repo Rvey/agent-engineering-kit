@@ -9,12 +9,18 @@ cd "$(dirname "$0")/.."
 fast=0
 [ "${1:-}" = "--fast" ] && fast=1
 
-echo "== install (locked) =="
-# SETUP: use the lockfile you actually have.
-if [ -f package-lock.json ]; then npm ci --no-audit --no-fund
-elif [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile
-elif [ -f yarn.lock ]; then yarn install --immutable
-else echo "no Node lockfile found -- run your install command, then rerun" >&2; exit 1
+if (( fast )); then
+  # npm ci deletes node_modules, so the fast pass never installs.
+  # Yarn Plug'n'Play repos have no node_modules: drop this check there.
+  [ -d node_modules ] || { echo "node_modules missing -- run: bash .agents/verify.sh" >&2; exit 1; }
+else
+  echo "== install (locked) =="
+  # SETUP: use the lockfile you actually have.
+  if [ -f package-lock.json ]; then npm ci --no-audit --no-fund
+  elif [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile
+  elif [ -f yarn.lock ]; then yarn install --immutable
+  else echo "no Node lockfile found -- run your install command, then rerun" >&2; exit 1
+  fi
 fi
 
 echo "== lint =="

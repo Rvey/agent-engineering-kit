@@ -21,17 +21,7 @@ Build production-quality user interfaces that are accessible, performant, and vi
 
 ### File Structure
 
-Colocate everything related to a component:
-
-```
-src/components/
-  TaskList/
-    TaskList.tsx          # Component implementation
-    TaskList.test.tsx     # Tests
-    TaskList.stories.tsx  # Storybook stories (if using)
-    use-task-list.ts      # Custom hook (if complex state)
-    types.ts              # Component-specific types (if needed)
-```
+Follow the repo's existing layout. With no convention, colocate a component with its tests, stories, hook and types.
 
 ### Component Patterns
 
@@ -64,9 +54,9 @@ src/components/
 export function TaskItem({ task, onToggle, onDelete }: TaskItemProps) {
   return (
     <li className="flex items-center gap-3 p-3">
-      <Checkbox checked={task.done} onChange={() => onToggle(task.id)} />
+      <Checkbox aria-label={`Complete: ${task.title}`} checked={task.done} onChange={() => onToggle(task.id)} />
       <span className={task.done ? 'line-through text-muted' : ''}>{task.title}</span>
-      <Button variant="ghost" size="sm" onClick={() => onDelete(task.id)}>
+      <Button variant="ghost" size="sm" aria-label={`Delete ${task.title}`} onClick={() => onDelete(task.id)}>
         <TrashIcon />
       </Button>
     </li>
@@ -79,20 +69,20 @@ export function TaskItem({ task, onToggle, onDelete }: TaskItemProps) {
 ```tsx
 // Container: handles data
 export function TaskListContainer() {
-  const { tasks, isLoading, error } = useTasks();
+  const { tasks, isLoading, error, refetch, toggleTask, deleteTask } = useTasks();
 
   if (isLoading) return <TaskListSkeleton />;
   if (error) return <ErrorState message="Failed to load tasks" retry={refetch} />;
   if (tasks.length === 0) return <EmptyState message="No tasks yet" />;
 
-  return <TaskList tasks={tasks} />;
+  return <TaskList tasks={tasks} onToggle={toggleTask} onDelete={deleteTask} />;
 }
 
 // Presentation: handles rendering
-export function TaskList({ tasks }: { tasks: Task[] }) {
+export function TaskList({ tasks, onToggle, onDelete }: { tasks: Task[] } & Pick<TaskItemProps, 'onToggle' | 'onDelete'>) {
   return (
     <ul role="list" className="divide-y">
-      {tasks.map(task => <TaskItem key={task.id} task={task} />)}
+      {tasks.map(task => <TaskItem key={task.id} task={task} onToggle={onToggle} onDelete={onDelete} />)}
     </ul>
   );
 }
@@ -173,7 +163,7 @@ Don't skip heading levels. Don't use heading styles for non-heading content.
 - Ensure sufficient contrast (4.5:1 for normal text, 3:1 for large text)
 - Don't rely solely on color to convey information (use icons, text, or patterns too)
 
-## Accessibility (WCAG 2.1 AA)
+## Accessibility (WCAG 2.2 AA)
 
 Every component must meet these standards:
 
@@ -195,6 +185,8 @@ Every component must meet these standards:
 </div>
 ```
 
+For menus, tabs, listboxes and comboboxes, use a native element or the project's component library first; otherwise follow the [WAI-ARIA APG pattern](https://www.w3.org/WAI/ARIA/apg/patterns/).
+
 ### ARIA Labels
 
 ```tsx
@@ -212,19 +204,21 @@ Every component must meet these standards:
 ### Focus Management
 
 ```tsx
-// Move focus when content changes
-function Dialog({ isOpen, onClose }: DialogProps) {
-  const closeRef = useRef<HTMLButtonElement>(null);
+// showModal() makes the page behind inert, handles Esc and sets aria-modal.
+// <dialog open> is NOT modal and does none of this.
+function Dialog({ isOpen, onClose, title, children }: DialogProps) {
+  const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
-    if (isOpen) closeRef.current?.focus();
+    const dialog = ref.current;
+    if (isOpen && !dialog?.open) dialog?.showModal();
+    if (!isOpen) dialog?.close();
   }, [isOpen]);
 
-  // Trap focus inside dialog when open
   return (
-    <dialog open={isOpen}>
-      <button ref={closeRef} onClick={onClose}>Close</button>
-      {/* dialog content */}
+    <dialog ref={ref} onClose={onClose} aria-label={title}>
+      {children}
+      <button onClick={onClose}>Close</button>
     </dialog>
   );
 }
@@ -234,7 +228,7 @@ function Dialog({ isOpen, onClose }: DialogProps) {
 
 ```tsx
 // Don't show blank screens
-function TaskList({ tasks }: { tasks: Task[] }) {
+function TaskList({ tasks, onCreateTask }: { tasks: Task[]; onCreateTask: () => void }) {
   if (tasks.length === 0) {
     return (
       <div role="status" className="text-center py-12">
@@ -272,7 +266,7 @@ Test at these breakpoints: 320px, 768px, 1024px, 1440px.
 // Skeleton loading (not spinners for content)
 function TaskListSkeleton() {
   return (
-    <div className="space-y-3" aria-busy="true" aria-label="Loading tasks">
+    <div className="space-y-3" role="status" aria-busy="true" aria-label="Loading tasks">
       {Array.from({ length: 3 }).map((_, i) => (
         <div key={i} className="h-12 bg-muted animate-pulse rounded" />
       ))}
@@ -299,6 +293,7 @@ function useToggleTask() {
     onError: (_err, _taskId, context) => {
       queryClient.setQueryData(['tasks'], context?.previous);
     },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['tasks'] }),
   });
 }
 ```
@@ -306,16 +301,6 @@ function useToggleTask() {
 ## See Also
 
 For detailed accessibility requirements and testing tools, see `references/accessibility-checklist.md`.
-
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "Accessibility is a nice-to-have" | It's a legal requirement in many jurisdictions and an engineering quality standard. |
-| "We'll make it responsive later" | Retrofitting responsive design is 3x harder than building it from the start. |
-| "The design isn't final, so I'll skip styling" | Use the design system defaults. Unstyled UI creates a broken first impression for reviewers. |
-| "This is just a prototype" | Prototypes become production code. Build the foundation right. |
-| "The AI aesthetic is fine for now" | It signals low quality. Use the project's actual design system from the start. |
 
 ## Red Flags
 
@@ -328,13 +313,11 @@ For detailed accessibility requirements and testing tools, see `references/acces
 
 ## Verification
 
-After building UI:
+Start the app and drive the changed screen in a real browser; passing tests do not prove the UI works. Use the project's own tooling; do not install a framework only to verify. Say which checks you could not run.
 
-- [ ] Component renders without console errors
-- [ ] All interactive elements are keyboard accessible (Tab through the page)
-- [ ] Screen reader can convey the page's content and structure
-- [ ] Responsive: works at 320px, 768px, 1024px, 1440px
-- [ ] Loading, empty, error, success, and permission states handled when applicable
-- [ ] Follows the project's design system (spacing, colors, typography)
-- [ ] The rendered result passes a final UI-specific finish-gate review
-- [ ] No accessibility warnings in dev tools or axe-core
+- [ ] Changed screen checked at the breakpoints above, with screenshots at 320px and 1440px compared with the design or previous version
+- [ ] One happy path and one failing path exercised; no console errors
+- [ ] Loading, empty, error, success and permission states reached where they apply
+- [ ] Whole flow works by keyboard alone, with visible focus
+- [ ] axe (or the project's a11y check) reports no new violations; names and roles checked in the accessibility tree
+- [ ] Only design-system tokens used for spacing, color and type

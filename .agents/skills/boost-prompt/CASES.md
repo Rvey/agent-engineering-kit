@@ -12,7 +12,7 @@ they check for regressions, not how well the rules generalise. A change of
 house rule (a model removed, an effort cap, a new split default) relabels
 every row it touches, held-out rows included; say so in the changelog.
 
-Helpers: `scout` (haiku, read-only), `worker` (sonnet), `reviewer` (opus at
+Helpers: `scout` (haiku; reads and searches files, cannot run commands), `worker` (sonnet), `reviewer` (opus at
 medium unless the row says sonnet).
 
 | # | Request (and context) | Model | Effort | Agents / sessions |
@@ -21,18 +21,18 @@ medium unless the row says sonnet).
 | 2 | "Rename `usr` to `user` in `auth.ts`" | haiku | low | single |
 | 3 | "Thanks, that worked" | haiku | low | single, no route line |
 | 4 | "Add a `--dry-run` flag to the install script" | sonnet | medium | own session (sonnet, medium) + reviewer (sonnet) |
-| 5 | "Fix auth" (login returns 500 since yesterday's deploy, cause unknown) | opus | medium; ask before high | scout reads deploy logs + reviewer after the fix |
+| 5 | "Fix auth" (login returns 500 since yesterday's deploy, cause unknown) | opus | medium; ask before high | main session saves the deploy logs to a file, a scout reads them; reviewer after the fix |
 | 6 | "Review the entire repo for dead code" | opus | medium | one scout per top-level area, then the main session merges |
 | 7 | "Migrate every service from REST client v1 to v2" (12 services, separate dirs) | opus | medium | one worker session per service dir (sonnet, medium), each with a reviewer (sonnet) |
 | 8 | "B" (last reply offered: A rename a flag, B rewrite the policy checker) | opus | medium | single writer + reviewer |
 | 9 | "Yes" (last reply asked: "Delete the stale branch too?") | haiku | low | single |
 | 10 | "No, keep the old flag working too" (during a sonnet, medium CLI change) | sonnet | medium | keeps the running setup |
 | 11 | "Quick question: is this repo using bats?" | haiku | low | single, no route line |
-| 12 | "Think hard about why CI is flaky on macOS only" | opus | medium; ask before high | scouts read CI logs per job |
-| 13 | "Make the dashboard faster" (one page, no profile yet) | opus | medium | scout profiles first + reviewer (sonnet) |
+| 12 | "Think hard about why CI is flaky on macOS only" | opus | medium; ask before high | main session downloads the CI logs, one scout per job log |
+| 13 | "Make the dashboard faster" (one page, no profile yet) | opus | medium | main session profiles first, then fixes the biggest cause; reviewer (sonnet) |
 | 14 | "Change the token check in the PR policy script" (sensitive path) | opus | medium | single writer + reviewer |
 | 15 | "Find where we parse `.env` files" | haiku | low or medium | single scout, or one per area |
-| 16 | **held out** — "Write release notes from the last 40 commits" | sonnet | medium | single, or a scout summarizes the commits |
+| 16 | **held out** — "Write release notes from the last 40 commits" | sonnet | medium | single |
 | 17 | **held out** — "Go" (last reply: a 5-step plan touching docs and the template) | sonnet | medium | the plan's split: one worker per independent step, one reviewer at the end |
 | 18 | **held out** — "Update the README and the bootstrap script for the new preset" | sonnet | medium | single (same change, shared context) + reviewer (sonnet) |
 | 19 | **held out** — "Audit all skills for broken frontmatter and stale links" | haiku | medium | scouts in parallel, one per skill group |

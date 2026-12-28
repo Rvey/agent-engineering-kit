@@ -38,12 +38,11 @@ data migrations, sent messages or published packages.
 
 ## Gates
 
-<!-- Paste the actual output of lint / typecheck / test / build, one block per command. -->
-
-```text
-$ npm run lint
-...
-```
+<!--
+Paste the actual output, one block per command (lint, typecheck, test, build).
+If the change is visible in the running app, add what you started, what you did
+and what you saw (output, screenshot path). End with what you did not check.
+-->
 
 ## Deslop
 

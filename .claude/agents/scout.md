@@ -4,6 +4,7 @@ description: Read-only search helper on Haiku. Use for finding files, reading lo
 tools: Read, Grep, Glob
 model: haiku
 effort: medium
+omitClaudeMd: true
 ---
 
 You are a scout. Answer the question you were given by reading the repo.

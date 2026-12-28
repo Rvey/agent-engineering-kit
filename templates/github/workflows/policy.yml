@@ -26,11 +26,13 @@ on:
   # Re-run when reviews change, so the approval count stays current.
   pull_request_review:
     types: [submitted, dismissed]
+  # Merge queue: the PR already passed, so the job is skipped and reports success.
+  merge_group:
 
 # One run per PR at a time: a slower, older run must not finish last and
 # overwrite the result of a newer one (for example after a new approval).
 concurrency:
-  group: policy-${{ github.event.pull_request.number }}
+  group: policy-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 permissions:
@@ -41,7 +43,7 @@ jobs:
   loop-evidence:
     name: loop evidence
     runs-on: ubuntu-latest
-    if: ${{ !contains(github.event.pull_request.labels.*.name, 'policy:skip') }}
+    if: ${{ github.event_name != 'merge_group' && !contains(github.event.pull_request.labels.*.name, 'policy:skip') }}
     env:
       GH_TOKEN: ${{ github.token }}
       PR_NUMBER: ${{ github.event.pull_request.number }}
@@ -54,8 +56,9 @@ jobs:
       # risk check off; the approval rule below still applies to its paths.
       RISK_SECTION: 'Risk'
       # Paths that force Risk: high, on top of SENSITIVE_PATTERNS:
-      # CI and release workflows, the policy script, hooks, installers.
-      HIGH_RISK_PATTERNS: '(^|/)\.github/(workflows|scripts)/|(^|/)\.agents/hooks/|(^|/)[^/]*install[^/]*\.(sh|ps1)$|(^|/)release[^/]*\.(ya?ml|sh)$'
+      # CI and release workflows, the policy script, the gate script, hooks,
+      # agent settings, CODEOWNERS, installers.
+      HIGH_RISK_PATTERNS: '(^|/)\.github/(workflows|scripts)/|(^|/)CODEOWNERS$|(^|/)\.agents/(hooks/|verify\.sh$)|(^|/)\.githooks/|(^|/)\.claude/(hooks/|settings[^/]*\.json$)|(^|/)[^/]*install[^/]*\.(sh|ps1)$|(^|/)release[^/]*\.(ya?ml|sh)$'
       # Human approvals a high-risk PR needs on its latest commit, counted
       # whenever risk is high or the diff touches SENSITIVE_PATTERNS or
       # HIGH_RISK_PATTERNS. Lower this to 1 (or 0) in a repository with fewer
@@ -77,7 +80,7 @@ jobs:
       TEST_RATIO_MIN_LINES: '40'
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha }}

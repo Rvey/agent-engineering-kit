@@ -51,7 +51,7 @@ Store ADRs in `docs/decisions/` with sequential numbering (unless the project al
 # ADR-001: Use PostgreSQL for primary database
 
 ## Status
-Accepted | Superseded by ADR-XXX | Deprecated
+Proposed | Accepted | Superseded by ADR-XXX | Deprecated
 
 ## Date
 2025-01-15
@@ -111,8 +111,8 @@ Comment the *why*, not the *what*:
 counter += 1;
 
 // GOOD: Explains non-obvious intent
-// Rate limit uses a sliding window — reset counter at window boundary,
-// not on a fixed schedule, to prevent burst attacks at window edges
+// Fixed window that opens on the first request after the last one expires.
+// Known gap: a client can send 2x the limit around a reset.
 if (now - windowStart > WINDOW_SIZE_MS) {
   counter = 0;
   windowStart = now;
@@ -173,88 +173,19 @@ export async function createTask(input: CreateTaskInput): Promise<Task> {
 }
 ```
 
-### OpenAPI / Swagger for REST APIs
+### REST APIs
 
-```yaml
-paths:
-  /api/tasks:
-    post:
-      summary: Create a task
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CreateTaskInput'
-      responses:
-        '201':
-          description: Task created
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Task'
-        '422':
-          description: Validation error
-```
+Keep the OpenAPI spec as the source of truth, generated from code when the framework supports it. Cover error responses, not only the success case.
 
-## README Structure
+## README and Changelog
 
-Every project should have a README that covers:
-
-```markdown
-# Project Name
-
-One-paragraph description of what this project does.
-
-## Quick Start
-1. Clone the repo
-2. Install dependencies: `npm install`
-3. Set up environment: `cp .env.example .env`
-4. Run the dev server: `npm run dev`
-
-## Commands
-| Command | Description |
-|---------|-------------|
-| `npm run dev` | Start development server |
-| `npm test` | Run tests |
-| `npm run build` | Production build |
-| `npm run lint` | Run linter |
-
-## Architecture
-Brief overview of the project structure and key design decisions.
-Link to ADRs for details.
-
-## Contributing
-How to contribute, coding standards, PR process.
-```
-
-## Changelog Maintenance
-
-For shipped features:
-
-```markdown
-# Changelog
-
-## [1.2.0] - 2025-01-20
-### Added
-- Task sharing: users can share tasks with team members (#123)
-- Email notifications for task assignments (#124)
-
-### Fixed
-- Duplicate tasks appearing when rapidly clicking create button (#125)
-
-### Changed
-- Task list now loads 50 items per page (was 20) for better UX (#126)
-```
+Follow the repo's existing format. A README covers what the project does, a quick start that works from a fresh clone, the commands, and links to the ADRs. A changelog entry says what changed for the user, with the issue or PR number, under the project's existing headings.
 
 ## Documentation for Agents
 
-Special consideration for AI agent context:
-
-- **CLAUDE.md / rules files** — Document project conventions so agents follow them
-- **Spec files** — Keep specs updated so agents build the right thing
-- **ADRs** — Help agents understand why past decisions were made (prevents re-deciding)
-- **Inline gotchas** — Prevent agents from falling into known traps
+- Rules files (`AGENTS.md`, `CLAUDE.md`) hold only what the repo does not show, each rule with its reason. Link to ADRs instead of restating them.
+- Before relying on or updating a doc, compare `git log -1` for the doc and for the code it describes. If the code changed later, check the doc against the code. If history is missing (a shallow clone), say you cannot tell.
+- After long work, move lasting decisions from the notes file into an ADR or the rules file.
 
 ## Common Rationalizations
 
@@ -278,11 +209,11 @@ Special consideration for AI agent context:
 
 ## Verification
 
-After documenting:
+For the change at hand:
 
-- [ ] ADRs exist for all significant architectural decisions
-- [ ] README covers quick start, commands, and architecture overview
-- [ ] API functions have parameter and return type documentation
-- [ ] Known gotchas are documented inline where they matter
-- [ ] No commented-out code remains
-- [ ] Rules files (CLAUDE.md etc.) are current and accurate
+- [ ] Any decision that is expensive to reverse has an ADR with the rejected alternatives
+- [ ] Docs that describe the changed behavior match the code, and their commands were run
+- [ ] Changed public APIs document inputs, results, and errors
+- [ ] New gotchas are commented where they apply
+- [ ] Changelog entries were appended, not rewritten
+- [ ] Missing docs outside this change are listed for the user, not written

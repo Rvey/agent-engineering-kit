@@ -30,3 +30,9 @@
 # /.agents/             @your-org/maintainers
 # /.github/workflows/   @your-org/maintainers
 # /.github/scripts/     @your-org/maintainers
+# /.github/CODEOWNERS   @your-org/maintainers
+# /.githooks/           @your-org/maintainers
+# /.claude/             @your-org/maintainers
+
+# Acceptance tests: the agent must not edit the check that judges it:
+# /tests/acceptance/    @your-org/maintainers

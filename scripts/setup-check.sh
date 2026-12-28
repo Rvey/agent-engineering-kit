@@ -49,6 +49,23 @@ else
   missing "Generate project-specific AGENTS.md" "follow .agents/skills/agents-md/SKILL.md"
 fi
 
+# Claude Code ignores AGENTS.md when a CLAUDE.md exists that does not import it.
+claude_found=0
+claude_imports=0
+for f in CLAUDE.md .claude/CLAUDE.md; do
+  [ -f "$f" ] || continue
+  claude_found=1
+  prefix='(\./)?'
+  # Imports resolve relative to the file that holds them.
+  if [ "$f" = .claude/CLAUDE.md ]; then prefix='\.\./'; fi
+  if [ "$f" -ef AGENTS.md ] || grep -Eq "(^|[[:space:]])@${prefix}AGENTS\.md[].,;:!?)]*([[:space:]]|\$)" "$f"; then claude_imports=1; fi
+done
+if (( claude_found && ! claude_imports )); then
+  missing "CLAUDE.md does not import AGENTS.md, so Claude Code skips it" "add a line '@AGENTS.md' to CLAUDE.md"
+else
+  pass "Claude Code can load AGENTS.md"
+fi
+
 if [ -f .agents/skills/full-setup/SKILL.md ] && [ -f .agents/skills/agents-md/SKILL.md ]; then
   pass "Setup and generation skills"
 else
@@ -86,11 +103,13 @@ if [ -f .agents/verify.sh ] && bash -n .agents/verify.sh 2>/dev/null && [ -x .ag
   pass "Executable verification script"
 elif (( fix )) && [ ! -f .agents/verify.sh ]; then
   mkdir -p .agents
-  starter=".agents/verify-templates/shell.sh"
-  [ -f "$starter" ] || starter="$(dirname "$0")/../templates/verify/shell.sh"
+  stack=shell
+  if [ -f package.json ]; then stack=node; elif [ -f pyproject.toml ]; then stack=python; fi
+  starter=".agents/verify-templates/$stack.sh"
+  [ -f "$starter" ] || starter="$(dirname "$0")/../templates/verify/$stack.sh"
   cp "$starter" .agents/verify.sh
   chmod +x .agents/verify.sh
-  echo "FIXED .agents/verify.sh from shell starter -- edit it for your toolchain"
+  echo "FIXED .agents/verify.sh from $stack starter -- edit it for your toolchain"
   failed=1
 else
   missing "Generate an executable .agents/verify.sh" "copy .agents/verify-templates/<stack>.sh or run with --fix"
@@ -114,8 +133,10 @@ if (( github )); then
 fi
 
 if [ "$(git rev-parse --show-toplevel 2>/dev/null || true)" = "$target" ]; then
-  hooks_path="$(git config --get core.hooksPath || true)"
-  if [ -n "$hooks_path" ] && [ -x "$hooks_path/pre-commit" ]; then
+  # Resolves core.hooksPath, or .git/hooks when it is unset. The hook, or the
+  # hook manager's config, must actually call the gate script.
+  hook="$(git rev-parse --git-path hooks/pre-commit)"
+  if [ -x "$hook" ] && grep -Eqs '^[^#]*verify\.sh' "$hook" .husky/pre-commit .pre-commit-config.yaml lefthook.yml .lefthook.yml; then
     pass "Fast gates installed as pre-commit hook"
   elif (( fix )); then
     if bash .agents/install-hooks.sh . 2>/dev/null; then echo "FIXED pre-commit hook installed"; else missing "Install or integrate the fast pre-commit gate" "run .agents/install-hooks.sh or merge manually"; fi
