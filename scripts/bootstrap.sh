@@ -535,8 +535,8 @@ retired_keep_reason() {
     [[ -d "$entry" ]] && continue
     if [[ ! -f "$entry" || -n "$(find "$entry" -prune -links +1)" ]]; then bad=$((bad + 1)); continue; fi
     rel="${entry#"$dir"/}"
-    if ! awk -v n="$name" -v p="$rel" '!/^#/ && NF == 4 && $1 == n && $3 == p { print $4 }' "$RETIRED_FILE" \
-      | grep -qxF "$(sha256_of "$entry")"; then
+    if ! grep -qxF "$(sha256_of "$entry")" \
+      < <(awk -v n="$name" -v p="$rel" '!/^#/ && NF == 4 && $1 == n && $3 == p { print $4 }' "$RETIRED_FILE"); then
       bad=$((bad + 1))
     fi
   done < <(find "$dir" -mindepth 1 -print0)
@@ -588,7 +588,8 @@ shipped_state() {
   fi
   if cmp -s "$src" "$dest"; then echo current; return 0; fi
   if ! command -v sha256sum >/dev/null 2>&1 && ! command -v shasum >/dev/null 2>&1; then echo edited; return 0; fi
-  if awk -v p="$rel" '!/^#/ && NF >= 2 && $1 == p { print $2 }' "$SHIPPED_FILE" | grep -qxF "$(sha256_of "$dest")"; then
+  if grep -qxF "$(sha256_of "$dest")" \
+    < <(awk -v p="$rel" '!/^#/ && NF >= 2 && $1 == p { print $2 }' "$SHIPPED_FILE"); then
     echo stale
   else
     echo edited

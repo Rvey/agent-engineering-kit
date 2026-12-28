@@ -594,8 +594,8 @@ grep -q 'AGENTS.md routes to missing skills: .agents/skills/old-skill/SKILL.md' 
 echo "--update removes pristine retired skills, keeps edited ones, and setup-check flags dangling rows: PASS"
 
 while read -r shipped shipped_src; do
-  if ! awk -v p="$shipped" '!/^#/ && $1 == p { print $2 }' "$kit/scripts/shipped-files.txt" \
-    | grep -qxF "$(file_sha256 "$kit/$shipped_src")"; then
+  if ! grep -qxF "$(file_sha256 "$kit/$shipped_src")" \
+    < <(awk -v p="$shipped" '!/^#/ && $1 == p { print $2 }' "$kit/scripts/shipped-files.txt"); then
     echo "shipped-files.txt lacks the current hash of $shipped" >&2
     exit 1
   fi
